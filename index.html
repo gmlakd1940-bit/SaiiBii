@@ -189,7 +189,7 @@
 
     .search-box {
       position: relative;
-      width: 210px;
+      width: 200px;
     }
 
     .search-box input {
@@ -1086,13 +1086,13 @@
         justify-content: space-between;
       }
       .search-box {
-        flex: 1 1 140px;
+        flex: 1 1 130px;
         width: auto;
       }
       .btn {
         height: 34px;
-        padding: 0 11px;
-        font-size: 12.5px;
+        padding: 0 10px;
+        font-size: 12px;
       }
       .app-shell {
         flex-direction: column;
@@ -1169,6 +1169,7 @@
         </svg>
         <input type="text" id="searchInput" placeholder="게시글 및 검색어 입력..." />
       </div>
+      <button type="button" class="btn btn-secondary" id="manualRefreshBtn" title="최신 데이터 불러오기">새로고침</button>
       <button type="button" class="btn btn-secondary" id="themeToggleBtn">다크 모드</button>
       <button type="button" class="btn btn-primary" id="openWriteModalBtn">+ 글쓰기</button>
     </div>
@@ -1436,7 +1437,7 @@
     const draftCommentImages = {};
     const draftNestedImages = {};
 
-    function initFirebase() {
+    function setupFirebaseClient() {
       if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL) {
         try {
           if (!firebase.apps.length) {
@@ -1444,54 +1445,77 @@
           }
           db = firebase.database();
           isFirebaseEnabled = true;
-          document.getElementById("syncStatusText").textContent = "자유 익명 게시판 · 실시간 연결됨";
-
-          db.ref("bamboo_forest/channels").on("value", (snap) => {
-            const val = snap.val();
-            if (Array.isArray(val) && val.length > 0) {
-              channels = val;
-            } else if (!val) {
-              db.ref("bamboo_forest/channels").set([...DEFAULT_CHANNELS]);
-              channels = [...DEFAULT_CHANNELS];
-            }
-            renderSidebar();
-            if (document.getElementById("channelModal").classList.contains("open")) {
-              renderChannelManageList();
-            }
-          });
-
-          db.ref("bamboo_forest/posts").on("value", (snap) => {
-            const val = snap.val();
-            if (val && typeof val === "object") {
-              posts = Object.values(val).map((p) => ({
-                ...p,
-                comments: Array.isArray(p.comments)
-                  ? p.comments.map((c) => ({ ...c, replies: Array.isArray(c.replies) ? c.replies : [] }))
-                  : []
-              }));
-            } else if (!val) {
-              const mapInit = {};
-              INITIAL_POSTS.forEach((p) => (mapInit[p.id] = p));
-              db.ref("bamboo_forest/posts").set(mapInit);
-              posts = [...INITIAL_POSTS];
-            }
-            renderFeed();
-          });
-
-          db.ref("bamboo_forest/logo").on("value", (snap) => {
-            customLogoCache = snap.val() || "";
-            renderLogoElements();
-          });
-
+          document.getElementById("syncStatusText").textContent = "자유 익명 게시판 · 새로고침 시 동기화";
           return true;
         } catch (err) {
           console.error("Firebase 초기화 실패:", err);
         }
       }
-
       document.getElementById("syncStatusText").textContent = "자유 익명 게시판 · 로컬 저장 모드";
       return false;
     }
+
+    /**
+     * 페이지 최초 진입 또는 새로고침 시에만 1회성으로 원격 데이터를 불러옵니다.
+     */
+    async function fetchRemoteDataOnce(showNotice = false) {
+      if (!isFirebaseEnabled || !db) {
+        renderLogoElements();
+        renderFeed();
+        if (showNotice) showToast("화면을 갱신했습니다.");
+        return;
+      }
+
+      try {
+        const [chSnap, postSnap, logoSnap] = await Promise.all([
+          db.ref("bamboo_forest/channels").once("value"),
+          db.ref("bamboo_forest/posts").once("value"),
+          db.ref("bamboo_forest/logo").once("value")
+        ]);
+
+        const chVal = chSnap.val();
+        if (Array.isArray(chVal) && chVal.length > 0) {
+          channels = chVal;
+        } else if (!chVal) {
+          channels = [...DEFAULT_CHANNELS];
+          await db.ref("bamboo_forest/channels").set(channels);
+        }
+        localStorage.setItem(STORAGE_KEYS.CHANNELS, JSON.stringify(channels));
+
+        const postVal = postSnap.val();
+        if (postVal && typeof postVal === "object") {
+          posts = Object.values(postVal).map((p) => ({
+            ...p,
+            comments: Array.isArray(p.comments)
+              ? p.comments.map((c) => ({ ...c, replies: Array.isArray(c.replies) ? c.replies : [] }))
+              : []
+          }));
+        } else if (!postVal) {
+          posts = [...INITIAL_POSTS];
+          const mapInit = {};
+          INITIAL_POSTS.forEach((p) => (mapInit[p.id] = p));
+          await db.ref("bamboo_forest/posts").set(mapInit);
+        }
+        localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+
+        customLogoCache = logoSnap.val() || "";
+        localStorage.setItem(STORAGE_KEYS.LOGO, customLogoCache);
+
+        renderLogoElements();
+        renderFeed();
+        if (document.getElementById("channelModal").classList.contains("open")) {
+          renderChannelManageList();
+        }
+        if (showNotice) showToast("최신 게시글을 불러왔습니다.");
+      } catch (err) {
+        console.error("데이터 불러오기 실패:", err);
+        if (showNotice) showToast("불러오기 중 오류가 발생했습니다.");
+      }
+    }
+
+    document.getElementById("manualRefreshBtn").addEventListener("click", () => {
+      fetchRemoteDataOnce(true);
+    });
 
     function compressImageFile(file, maxDim = 900, quality = 0.8) {
       return new Promise((resolve, reject) => {
@@ -1575,13 +1599,13 @@
     }
 
     function setActiveLogoSrc(val) {
+      customLogoCache = val || "";
+      if (val) localStorage.setItem(STORAGE_KEYS.LOGO, val);
+      else localStorage.removeItem(STORAGE_KEYS.LOGO);
       if (isFirebaseEnabled) {
         db.ref("bamboo_forest/logo").set(val || "");
-      } else {
-        if (val) localStorage.setItem(STORAGE_KEYS.LOGO, val);
-        else localStorage.removeItem(STORAGE_KEYS.LOGO);
-        renderLogoElements();
       }
+      renderLogoElements();
     }
 
     function renderLogoElements() {
@@ -1608,10 +1632,13 @@
 
         const savedVotes = localStorage.getItem(STORAGE_KEYS.VOTES);
         userVotes = savedVotes ? JSON.parse(savedVotes) : {};
+
+        customLogoCache = localStorage.getItem(STORAGE_KEYS.LOGO) || "";
       } catch (e) {
         channels = [...DEFAULT_CHANNELS];
         posts = [...INITIAL_POSTS];
         userVotes = {};
+        customLogoCache = "";
       }
     }
 
@@ -1934,7 +1961,7 @@
 
       saveVotes();
       persistPost(post);
-      if (!isFirebaseEnabled) renderFeed();
+      renderFeed();
     }
 
     async function handleCommentImageSelect(event, postId) {
@@ -1990,7 +2017,7 @@
 
       delete draftCommentImages[postId];
       persistPost(post);
-      if (!isFirebaseEnabled) renderFeed();
+      renderFeed();
       showToast("댓글이 등록되었습니다.");
     }
 
@@ -2058,7 +2085,7 @@
 
       delete draftNestedImages[commentId];
       persistPost(post);
-      if (!isFirebaseEnabled) renderFeed();
+      renderFeed();
       showToast("답글이 등록되었습니다.");
     }
 
@@ -2121,7 +2148,7 @@
           target.content = content;
           target.image = draftPostImage;
           persistPost(target);
-          if (!isFirebaseEnabled) renderFeed();
+          renderFeed();
           closeModal("writeModal");
           showToast("게시글이 반영되었습니다.");
         }
@@ -2148,7 +2175,7 @@
       posts.unshift(newPost);
       clearPostDraftImage();
       persistPost(newPost);
-      if (!isFirebaseEnabled) renderFeed();
+      renderFeed();
       closeModal("writeModal");
       showToast("게시글이 등록되었습니다.");
     });
@@ -2255,7 +2282,7 @@
         }
         posts = posts.filter((p) => p.id !== post.id);
         removePostRemote(post.id);
-        if (!isFirebaseEnabled) renderFeed();
+        renderFeed();
         closeModal("authModal");
         showToast("게시글이 삭제되었습니다.");
       } else if (act.type === "DELETE_COMMENT") {
@@ -2266,7 +2293,7 @@
         }
         post.comments = post.comments.filter((c) => c.id !== act.commentId);
         persistPost(post);
-        if (!isFirebaseEnabled) renderFeed();
+        renderFeed();
         closeModal("authModal");
         showToast("댓글이 삭제되었습니다.");
       } else if (act.type === "DELETE_NESTED") {
@@ -2278,7 +2305,7 @@
         }
         cmt.replies = cmt.replies.filter((r) => r.id !== act.replyId);
         persistPost(post);
-        if (!isFirebaseEnabled) renderFeed();
+        renderFeed();
         closeModal("authModal");
         showToast("답글이 삭제되었습니다.");
       }
@@ -2334,7 +2361,7 @@
       });
       persistChannels();
       renderChannelManageList();
-      if (!isFirebaseEnabled) renderFeed();
+      renderFeed();
       showToast(`#${name} 채널이 삭제되었습니다.`);
     }
 
@@ -2476,7 +2503,8 @@
     loadLocalState();
     renderLogoElements();
     renderFeed();
-    initFirebase();
+    setupFirebaseClient();
+    fetchRemoteDataOnce(false);
   </script>
 </body>
 </html>
