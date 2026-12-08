@@ -29,6 +29,8 @@
       --red: #DA373C;
       --red-soft: #FDECEC;
       --red-border: #F8C9CB;
+      --hot-bg: #FFF4E5;
+      --hot-text: #D96B00;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
       --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
     }
@@ -54,6 +56,8 @@
       --red: #F23F43;
       --red-soft: rgba(242, 63, 67, 0.16);
       --red-border: rgba(242, 63, 67, 0.35);
+      --hot-bg: rgba(240, 140, 0, 0.18);
+      --hot-text: #FFA94D;
       --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24);
       --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.42);
     }
@@ -403,6 +407,10 @@
       box-shadow: var(--shadow-sm);
     }
 
+    .hot-list-card {
+      border-color: rgba(217, 107, 0, 0.35);
+    }
+
     .board-list-header {
       padding: 12px 16px;
       border-bottom: 1px solid var(--border);
@@ -422,11 +430,28 @@
       gap: 8px;
     }
 
+    .board-list-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--hot-text);
+      background: var(--hot-bg);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
     .live-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--green);
+      display: inline-block;
+    }
+
+    .hot-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #F08C00;
       display: inline-block;
     }
 
@@ -514,6 +539,17 @@
       font-weight: 700;
       background: var(--blurple-soft);
       color: var(--blurple);
+    }
+
+    .hot-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--hot-bg);
+      color: var(--hot-text);
+      flex-shrink: 0;
     }
 
     .col-title {
@@ -754,12 +790,23 @@
       align-items: center;
       gap: 6px;
       color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .depth-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--blurple);
+      background: var(--blurple-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
     }
 
     .comment-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      flex-wrap: wrap;
     }
 
     .mini-action {
@@ -788,7 +835,7 @@
     }
 
     .nested-replies {
-      margin-top: 9px;
+      margin-top: 8px;
       margin-left: 10px;
       padding-left: 10px;
       border-left: 2px solid rgba(88, 101, 242, 0.35);
@@ -1191,13 +1238,43 @@
           <strong id="statPosts">0개</strong>
         </div>
         <div class="sidebar-stat">
-          <span>전체 댓글</span>
+          <span>인기 게시글(6+)</span>
+          <strong id="statHotPosts">0개</strong>
+        </div>
+        <div class="sidebar-stat">
+          <span>전체 댓글·답글</span>
           <strong id="statComments">0개</strong>
         </div>
       </div>
     </aside>
 
     <main class="main-content">
+      <!-- 추천 6개 이상 전용 인기 게시글 목록 -->
+      <section class="board-list-card hot-list-card">
+        <div class="board-list-header">
+          <div class="board-list-title">
+            <span class="hot-dot"></span>
+            <span>인기 게시글 목록</span>
+            <span class="board-list-sub">추천 6개 이상</span>
+          </div>
+        </div>
+        <div class="board-table-wrap">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th class="col-num">번호</th>
+                <th class="col-cat">말머리</th>
+                <th class="col-title">제목</th>
+                <th class="col-date">작성일</th>
+                <th class="col-vote">추천</th>
+              </tr>
+            </thead>
+            <tbody id="hotBoardTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 전체/선택 채널 게시글 목록 -->
       <section class="board-list-card">
         <div class="board-list-header">
           <div class="board-list-title">
@@ -1377,12 +1454,13 @@
 
     const ADMIN_PIN = "1940";
     const DEFAULT_CUSTOM_LOGO_URL = "";
+    const POPULAR_UPVOTE_THRESHOLD = 6;
 
     const STORAGE_KEYS = {
-      POSTS: "bamboo_forest_posts_v3",
-      CHANNELS: "bamboo_forest_channels_v3",
-      VOTES: "bamboo_forest_votes_v3",
-      LOGO: "bamboo_forest_custom_logo_v3",
+      POSTS: "bamboo_forest_posts_v6",
+      CHANNELS: "bamboo_forest_channels_v6",
+      VOTES: "bamboo_forest_votes_v6",
+      LOGO: "bamboo_forest_custom_logo_v6",
       THEME: "bamboo_forest_theme_v1"
     };
 
@@ -1413,7 +1491,17 @@
                 content: "나도 밤에 자주 들어올 것 같아!",
                 image: "",
                 password: "1234",
-                createdAt: "2026.12.09 00:14"
+                createdAt: "2026.12.09 00:14",
+                replies: [
+                  {
+                    id: "rep_2",
+                    content: "답글 아래 답글도 계속 이어 달 수 있고, 게시글과 함께 통째로 이미지 저장돼!",
+                    image: "",
+                    password: "1234",
+                    createdAt: "2026.12.09 00:16",
+                    replies: []
+                  }
+                ]
               }
             ]
           }
@@ -1435,7 +1523,65 @@
 
     let draftPostImage = "";
     const draftCommentImages = {};
-    const draftNestedImages = {};
+    const draftReplyImages = {};
+
+    function isPopularPost(post) {
+      return (post.upvotes || 0) >= POPULAR_UPVOTE_THRESHOLD;
+    }
+
+    function normalizeReplies(rawReplies) {
+      if (!rawReplies) return [];
+      const arr = Array.isArray(rawReplies) ? rawReplies : Object.values(rawReplies);
+      return arr.filter(Boolean).map((node) => ({
+        ...node,
+        replies: normalizeReplies(node.replies)
+      }));
+    }
+
+    function normalizePosts(rawPosts) {
+      if (!rawPosts) return [];
+      const arr = Array.isArray(rawPosts) ? rawPosts : Object.values(rawPosts);
+      return arr.filter(Boolean).map((p) => ({
+        ...p,
+        comments: normalizeReplies(p.comments)
+      }));
+    }
+
+    function countRepliesTree(replies) {
+      return (replies || []).reduce((sum, r) => sum + 1 + countRepliesTree(r.replies), 0);
+    }
+
+    function countPostComments(post) {
+      return (post.comments || []).reduce((sum, c) => sum + 1 + countRepliesTree(c.replies), 0);
+    }
+
+    function findReplyNodeById(replies, targetId) {
+      for (const r of replies || []) {
+        if (r.id === targetId) return r;
+        const found = findReplyNodeById(r.replies, targetId);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function removeReplyNodeById(replies, targetId) {
+      if (!Array.isArray(replies)) return false;
+      const idx = replies.findIndex((r) => r.id === targetId);
+      if (idx !== -1) {
+        replies.splice(idx, 1);
+        return true;
+      }
+      for (const r of replies) {
+        if (removeReplyNodeById(r.replies, targetId)) return true;
+      }
+      return false;
+    }
+
+    function matchesSearchTree(replies, q) {
+      return (replies || []).some(
+        (r) => (r.content || "").toLowerCase().includes(q) || matchesSearchTree(r.replies, q)
+      );
+    }
 
     function setupFirebaseClient() {
       if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL) {
@@ -1455,9 +1601,6 @@
       return false;
     }
 
-    /**
-     * 페이지 최초 진입 또는 새로고침 시에만 1회성으로 원격 데이터를 불러옵니다.
-     */
     async function fetchRemoteDataOnce(showNotice = false) {
       if (!isFirebaseEnabled || !db) {
         renderLogoElements();
@@ -1484,16 +1627,11 @@
 
         const postVal = postSnap.val();
         if (postVal && typeof postVal === "object") {
-          posts = Object.values(postVal).map((p) => ({
-            ...p,
-            comments: Array.isArray(p.comments)
-              ? p.comments.map((c) => ({ ...c, replies: Array.isArray(c.replies) ? c.replies : [] }))
-              : []
-          }));
+          posts = normalizePosts(postVal);
         } else if (!postVal) {
-          posts = [...INITIAL_POSTS];
+          posts = normalizePosts(INITIAL_POSTS);
           const mapInit = {};
-          INITIAL_POSTS.forEach((p) => (mapInit[p.id] = p));
+          posts.forEach((p) => (mapInit[p.id] = p));
           await db.ref("bamboo_forest/posts").set(mapInit);
         }
         localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
@@ -1628,7 +1766,7 @@
         if (!Array.isArray(channels) || channels.length === 0) channels = [...DEFAULT_CHANNELS];
 
         const savedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
-        posts = savedPosts ? JSON.parse(savedPosts) : [...INITIAL_POSTS];
+        posts = savedPosts ? normalizePosts(JSON.parse(savedPosts)) : normalizePosts(INITIAL_POSTS);
 
         const savedVotes = localStorage.getItem(STORAGE_KEYS.VOTES);
         userVotes = savedVotes ? JSON.parse(savedVotes) : {};
@@ -1636,7 +1774,7 @@
         customLogoCache = localStorage.getItem(STORAGE_KEYS.LOGO) || "";
       } catch (e) {
         channels = [...DEFAULT_CHANNELS];
-        posts = [...INITIAL_POSTS];
+        posts = normalizePosts(INITIAL_POSTS);
         userVotes = {};
         customLogoCache = "";
       }
@@ -1686,10 +1824,6 @@
       return String(str).replace(/"/g, "&quot;");
     }
 
-    function countPostComments(post) {
-      return (post.comments || []).reduce((sum, c) => sum + 1 + ((c.replies && c.replies.length) || 0), 0);
-    }
-
     function showToast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
@@ -1713,11 +1847,20 @@
         .join("");
     }
 
+    function getPopularPosts() {
+      return posts
+        .filter(isPopularPost)
+        .sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0) || b.number - a.number);
+    }
+
     function getFilteredPosts() {
       let list = [...posts];
-      if (activeCategory !== "ALL") {
+      if (activeCategory === "POPULAR") {
+        list = list.filter(isPopularPost);
+      } else if (activeCategory !== "ALL") {
         list = list.filter((p) => p.category === activeCategory);
       }
+
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         list = list.filter(
@@ -1725,9 +1868,7 @@
             p.title.toLowerCase().includes(q) ||
             p.content.toLowerCase().includes(q) ||
             (p.comments || []).some(
-              (c) =>
-                c.content.toLowerCase().includes(q) ||
-                ((c.replies || []).some((r) => r.content.toLowerCase().includes(q)))
+              (c) => (c.content || "").toLowerCase().includes(q) || matchesSearchTree(c.replies, q)
             )
         );
       }
@@ -1744,8 +1885,10 @@
 
     function renderSidebar() {
       const container = document.getElementById("channelList");
+      const hotCount = posts.filter(isPopularPost).length;
       const items = [
         { key: "ALL", label: "전체-외침", count: posts.length },
+        { key: "POPULAR", label: "인기-게시글(6+)", count: hotCount },
         ...channels.map((ch) => ({
           key: ch,
           label: ch,
@@ -1767,32 +1910,34 @@
 
       const totalComments = posts.reduce((sum, p) => sum + countPostComments(p), 0);
       document.getElementById("statPosts").textContent = `${posts.length}개`;
+      document.getElementById("statHotPosts").textContent = `${hotCount}개`;
       document.getElementById("statComments").textContent = `${totalComments}개`;
     }
 
-    function renderBoardTable(filtered) {
-      const tbody = document.getElementById("boardTableBody");
-      if (filtered.length === 0) {
+    function renderBoardRows(tbody, list, emptyText) {
+      if (list.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted);">
-              표시할 게시글이 없습니다.
+            <td colspan="5" style="text-align:center;padding:22px;color:var(--text-muted);">
+              ${escapeHtml(emptyText)}
             </td>
           </tr>
         `;
         return;
       }
 
-      tbody.innerHTML = filtered
+      tbody.innerHTML = list
         .map((p) => {
           const cCount = countPostComments(p);
           const hasImg = !!p.image;
+          const hotBadge = isPopularPost(p) ? `<span class="hot-pill">인기</span>` : "";
           return `
             <tr onclick="scrollToPost('${p.id}')">
               <td class="col-num">${p.number}</td>
               <td class="col-cat"><span class="cat-pill">${escapeHtml(p.category)}</span></td>
               <td class="col-title">
                 <div class="title-cell-wrap">
+                  ${hotBadge}
                   <span class="title-text">${escapeHtml(p.title)}</span>
                   ${hasImg ? `<span class="img-indicator">사진</span>` : ""}
                   ${cCount > 0 ? `<span class="cmt-badge">[${cCount}]</span>` : ""}
@@ -1808,8 +1953,18 @@
 
     function renderFeed() {
       const filtered = getFilteredPosts();
+      const popularList = getPopularPosts();
       renderSidebar();
-      renderBoardTable(filtered);
+      renderBoardRows(
+        document.getElementById("hotBoardTableBody"),
+        popularList,
+        `아직 추천 ${POPULAR_UPVOTE_THRESHOLD}개 이상인 인기 게시글이 없습니다.`
+      );
+      renderBoardRows(
+        document.getElementById("boardTableBody"),
+        filtered,
+        "표시할 게시글이 없습니다."
+      );
 
       const feedEl = document.getElementById("postFeed");
       if (filtered.length === 0) {
@@ -1821,28 +1976,13 @@
         .map((post) => {
           const voteState = userVotes[post.id] || "";
           const totalComments = countPostComments(post);
+          const hotBadge = isPopularPost(post) ? `<span class="hot-pill">인기 (추천 ${post.upvotes || 0})</span>` : "";
 
           const commentsHtml = (post.comments || [])
             .map((cmt, cIdx) => {
-              const nestedList = (cmt.replies || [])
-                .map(
-                  (rep) => `
-                  <div class="nested-item">
-                    <div class="comment-top">
-                      <div class="comment-meta">
-                        <span class="anon-badge">익명</span>
-                        <span>${escapeHtml(rep.createdAt)}</span>
-                      </div>
-                      <div class="comment-actions">
-                        <button type="button" class="mini-action del" onclick="requestDeleteNestedReply('${post.id}', '${cmt.id}', '${rep.id}')">삭제</button>
-                      </div>
-                    </div>
-                    <div class="comment-text">${escapeHtml(rep.content)}</div>
-                    ${rep.image ? `<img class="attached-image-sm" src="${escapeAttr(rep.image)}" alt="답글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
-                  </div>
-                `
-                )
-                .join("");
+              const directRepliesCount = (cmt.replies || []).length;
+              const allDescendantsCount = countRepliesTree(cmt.replies);
+              const nestedTreeHtml = renderReplyTree(cmt.replies, post.id, 1);
 
               return `
                 <div class="comment-card">
@@ -1853,27 +1993,27 @@
                       <span>${escapeHtml(cmt.createdAt)}</span>
                     </div>
                     <div class="comment-actions">
-                      <button type="button" class="mini-action" onclick="toggleNestedForm('${cmt.id}')">답글 달기 (${(cmt.replies || []).length})</button>
+                      <button type="button" class="mini-action" onclick="toggleReplyForm('${cmt.id}')">답글 달기 (${allDescendantsCount || directRepliesCount})</button>
                       <button type="button" class="mini-action del" onclick="requestDeleteComment('${post.id}', '${cmt.id}')">삭제</button>
                     </div>
                   </div>
                   <div class="comment-text">${escapeHtml(cmt.content)}</div>
                   ${cmt.image ? `<img class="attached-image-sm" src="${escapeAttr(cmt.image)}" alt="댓글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
 
-                  ${nestedList ? `<div class="nested-replies">${nestedList}</div>` : ""}
-
-                  <form class="nested-form" id="nested-form-${cmt.id}" onsubmit="submitNestedReply(event, '${post.id}', '${cmt.id}')">
+                  <form class="nested-form" id="reply-form-${cmt.id}" onsubmit="submitNestedReply(event, '${post.id}', '${cmt.id}')">
                     <div class="form-inline-row">
-                      <input type="password" id="nested-pass-${cmt.id}" maxlength="4" pattern="\\d{4}" inputmode="numeric" required placeholder="비밀번호 4자리" />
-                      <textarea id="nested-text-${cmt.id}" maxlength="400" required placeholder="이 댓글에 답글 남기기..."></textarea>
+                      <input type="password" id="reply-pass-${cmt.id}" maxlength="4" pattern="\\d{4}" inputmode="numeric" required placeholder="비밀번호 4자리" />
+                      <textarea id="reply-text-${cmt.id}" maxlength="400" required placeholder="이 댓글에 답글 남기기..."></textarea>
                       <label class="img-attach-label">
                         사진 첨부
-                        <input type="file" accept="image/*" style="display:none;" onchange="handleNestedImageSelect(event, '${cmt.id}')" />
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleReplyImageSelect(event, '${cmt.id}')" />
                       </label>
                       <button type="submit" class="btn btn-primary btn-sm">답글 등록</button>
                     </div>
-                    <div id="nested-img-preview-${cmt.id}"></div>
+                    <div id="reply-img-preview-${cmt.id}"></div>
                   </form>
+
+                  ${nestedTreeHtml}
                 </div>
               `;
             })
@@ -1885,6 +2025,7 @@
                 <div class="post-title-area">
                   <span class="post-number">#${post.number}</span>
                   <span class="post-category">${escapeHtml(post.category)}</span>
+                  ${hotBadge}
                   <h2 class="post-title">${escapeHtml(post.title)}</h2>
                 </div>
                 <div class="post-tools">
@@ -1908,7 +2049,7 @@
               </div>
 
               <div class="comments-section">
-                <div class="comments-heading">댓글 ${totalComments}개</div>
+                <div class="comments-heading">댓글 및 답글 ${totalComments}개</div>
                 ${commentsHtml || `<div style="font-size:12.5px;color:var(--text-muted);">아직 댓글이 없습니다.</div>`}
 
                 <form class="comment-form" onsubmit="submitComment(event, '${post.id}')">
@@ -1930,6 +2071,52 @@
         .join("");
     }
 
+    function renderReplyTree(replies, postId, depth = 1) {
+      if (!Array.isArray(replies) || replies.length === 0) return "";
+      return `
+        <div class="nested-replies">
+          ${replies
+            .map((rep) => {
+              const childCount = countRepliesTree(rep.replies);
+              const childrenHtml = renderReplyTree(rep.replies, postId, depth + 1);
+              return `
+                <div class="nested-item" id="reply-node-${rep.id}">
+                  <div class="comment-top">
+                    <div class="comment-meta">
+                      <span class="depth-pill">${depth}단계 답글</span>
+                      <span class="anon-badge">익명</span>
+                      <span>${escapeHtml(rep.createdAt)}</span>
+                    </div>
+                    <div class="comment-actions">
+                      <button type="button" class="mini-action" onclick="toggleReplyForm('${rep.id}')">답글 달기 (${childCount})</button>
+                      <button type="button" class="mini-action del" onclick="requestDeleteReply('${postId}', '${rep.id}')">삭제</button>
+                    </div>
+                  </div>
+                  <div class="comment-text">${escapeHtml(rep.content)}</div>
+                  ${rep.image ? `<img class="attached-image-sm" src="${escapeAttr(rep.image)}" alt="답글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
+
+                  <form class="nested-form" id="reply-form-${rep.id}" onsubmit="submitNestedReply(event, '${postId}', '${rep.id}')">
+                    <div class="form-inline-row">
+                      <input type="password" id="reply-pass-${rep.id}" maxlength="4" pattern="\\d{4}" inputmode="numeric" required placeholder="비밀번호 4자리" />
+                      <textarea id="reply-text-${rep.id}" maxlength="400" required placeholder="이 답글에 이어서 답글 달기..."></textarea>
+                      <label class="img-attach-label">
+                        사진 첨부
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleReplyImageSelect(event, '${rep.id}')" />
+                      </label>
+                      <button type="submit" class="btn btn-primary btn-sm">답글 등록</button>
+                    </div>
+                    <div id="reply-img-preview-${rep.id}"></div>
+                  </form>
+
+                  ${childrenHtml}
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `;
+    }
+
     function selectCategory(catKey) {
       activeCategory = catKey;
       renderFeed();
@@ -1943,6 +2130,7 @@
     function votePost(postId, direction) {
       const post = posts.find((p) => p.id === postId);
       if (!post) return;
+      const wasPopular = isPopularPost(post);
       post.upvotes = post.upvotes || 0;
       post.downvotes = post.downvotes || 0;
 
@@ -1962,6 +2150,13 @@
       saveVotes();
       persistPost(post);
       renderFeed();
+
+      const nowPopular = isPopularPost(post);
+      if (!wasPopular && nowPopular) {
+        showToast(`추천 ${POPULAR_UPVOTE_THRESHOLD}개 달성! 인기 게시글에 등록되었습니다.`);
+      } else if (wasPopular && !nowPopular) {
+        showToast("인기 게시글 기준(추천 6개)에서 제외되었습니다.");
+      }
     }
 
     async function handleCommentImageSelect(event, postId) {
@@ -2007,7 +2202,7 @@
 
       post.comments = post.comments || [];
       post.comments.push({
-        id: "cmt_" + Date.now(),
+        id: "cmt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         content,
         image: draftCommentImages[postId] || "",
         password: pass,
@@ -2021,22 +2216,22 @@
       showToast("댓글이 등록되었습니다.");
     }
 
-    async function handleNestedImageSelect(event, commentId) {
+    async function handleReplyImageSelect(event, parentId) {
       const file = event.target.files[0];
       if (!file) return;
-      draftNestedImages[commentId] = await compressImageFile(file);
-      renderNestedImagePreview(commentId);
+      draftReplyImages[parentId] = await compressImageFile(file);
+      renderReplyImagePreview(parentId);
     }
 
-    function clearNestedImage(commentId) {
-      delete draftNestedImages[commentId];
-      renderNestedImagePreview(commentId);
+    function clearReplyImage(parentId) {
+      delete draftReplyImages[parentId];
+      renderReplyImagePreview(parentId);
     }
 
-    function renderNestedImagePreview(commentId) {
-      const box = document.getElementById(`nested-img-preview-${commentId}`);
+    function renderReplyImagePreview(parentId) {
+      const box = document.getElementById(`reply-img-preview-${parentId}`);
       if (!box) return;
-      const src = draftNestedImages[commentId];
+      const src = draftReplyImages[parentId];
       if (!src) {
         box.innerHTML = "";
         return;
@@ -2045,45 +2240,54 @@
         <div class="img-preview-chip">
           <img src="${escapeAttr(src)}" alt="미리보기" />
           <span>첨부 이미지 준비됨</span>
-          <button type="button" onclick="clearNestedImage('${commentId}')" style="color:var(--red);font-weight:700;">✕</button>
+          <button type="button" onclick="clearReplyImage('${parentId}')" style="color:var(--red);font-weight:700;">✕</button>
         </div>
       `;
     }
 
-    function toggleNestedForm(commentId) {
-      const form = document.getElementById(`nested-form-${commentId}`);
+    function toggleReplyForm(parentId) {
+      const form = document.getElementById(`reply-form-${parentId}`);
       if (form) {
         form.classList.toggle("open");
         if (form.classList.contains("open")) {
-          document.getElementById(`nested-text-${commentId}`).focus();
+          const ta = document.getElementById(`reply-text-${parentId}`);
+          if (ta) ta.focus();
         }
       }
     }
 
-    function submitNestedReply(event, postId, commentId) {
+    function submitNestedReply(event, postId, parentId) {
       event.preventDefault();
       const post = posts.find((p) => p.id === postId);
       if (!post) return;
-      const comment = (post.comments || []).find((c) => c.id === commentId);
-      if (!comment) return;
 
-      const passInput = document.getElementById(`nested-pass-${commentId}`);
-      const textInput = document.getElementById(`nested-text-${commentId}`);
+      let parentNode = (post.comments || []).find((c) => c.id === parentId);
+      if (!parentNode) {
+        for (const c of post.comments || []) {
+          parentNode = findReplyNodeById(c.replies, parentId);
+          if (parentNode) break;
+        }
+      }
+      if (!parentNode) return;
+
+      const passInput = document.getElementById(`reply-pass-${parentId}`);
+      const textInput = document.getElementById(`reply-text-${parentId}`);
       const pass = passInput.value.trim();
       const content = textInput.value.trim();
 
       if (!/^\d{4}$/.test(pass) || !content) return;
 
-      comment.replies = comment.replies || [];
-      comment.replies.push({
-        id: "rep_" + Date.now(),
+      parentNode.replies = parentNode.replies || [];
+      parentNode.replies.push({
+        id: "rep_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
         content,
-        image: draftNestedImages[commentId] || "",
+        image: draftReplyImages[parentId] || "",
         password: pass,
-        createdAt: formatNow()
+        createdAt: formatNow(),
+        replies: []
       });
 
-      delete draftNestedImages[commentId];
+      delete draftReplyImages[parentId];
       persistPost(post);
       renderFeed();
       showToast("답글이 등록되었습니다.");
@@ -2123,7 +2327,7 @@
       document.getElementById("editPostId").value = "";
       document.getElementById("writeForm").reset();
       clearPostDraftImage();
-      populateCategorySelect(activeCategory !== "ALL" ? activeCategory : channels[0]);
+      populateCategorySelect(activeCategory !== "ALL" && activeCategory !== "POPULAR" ? activeCategory : channels[0]);
       document.getElementById("postTitle").disabled = false;
       document.getElementById("postContent").disabled = false;
       document.getElementById("postImageGroup").style.display = "flex";
@@ -2209,8 +2413,8 @@
       openAuth("댓글 삭제", "댓글 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_COMMENT", postId, commentId });
     }
 
-    function requestDeleteNestedReply(postId, commentId, replyId) {
-      openAuth("답글 삭제", "답글 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_NESTED", postId, commentId, replyId });
+    function requestDeleteReply(postId, replyId) {
+      openAuth("답글 삭제", "답글 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_REPLY", postId, replyId });
     }
 
     document.getElementById("authForm").addEventListener("submit", (e) => {
@@ -2296,14 +2500,19 @@
         renderFeed();
         closeModal("authModal");
         showToast("댓글이 삭제되었습니다.");
-      } else if (act.type === "DELETE_NESTED") {
-        const cmt = (post.comments || []).find((c) => c.id === act.commentId);
-        const rep = cmt && (cmt.replies || []).find((r) => r.id === act.replyId);
-        if (!rep || !isAuthorized(rep.password, inputPass)) {
+      } else if (act.type === "DELETE_REPLY") {
+        let targetReply = null;
+        for (const c of post.comments || []) {
+          targetReply = findReplyNodeById(c.replies, act.replyId);
+          if (targetReply) break;
+        }
+        if (!targetReply || !isAuthorized(targetReply.password, inputPass)) {
           showToast("비밀번호가 일치하지 않습니다.");
           return;
         }
-        cmt.replies = cmt.replies.filter((r) => r.id !== act.replyId);
+        for (const c of post.comments || []) {
+          if (removeReplyNodeById(c.replies, act.replyId)) break;
+        }
         persistPost(post);
         renderFeed();
         closeModal("authModal");
@@ -2400,66 +2609,238 @@
       navigator.clipboard.writeText(text).then(() => showToast("복사되었습니다."));
     }
 
-    function exportPostCardImage(postId) {
+    function loadImageForCanvas(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function fitImageSize(img, maxW, maxH) {
+      if (!img) return { w: 0, h: 0 };
+      const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+      return {
+        w: Math.max(1, Math.round(img.width * ratio)),
+        h: Math.max(1, Math.round(img.height * ratio))
+      };
+    }
+
+    /**
+     * 게시글 본문과 그 아래 달린 모든 댓글·무한 중첩 답글(및 첨부 이미지)을
+     * 한 장의 PNG 카드 이미지로 렌더링합니다.
+     */
+    async function exportPostCardImage(postId) {
       const post = posts.find((p) => p.id === postId);
       if (!post) return;
 
+      showToast("게시글과 답글 이미지를 생성 중입니다...");
+
+      const width = 780;
+      const cardMargin = 24;
+      const innerPad = 44;
+      const boxX = cardMargin + 20;
+      const boxW = width - (cardMargin + 20) * 2;
+      const indentStep = 22;
+      const maxIndent = 154;
+
+      const postImg = await loadImageForCanvas(post.image || "");
+      const postImgSize = fitImageSize(postImg, boxW - 32, 300);
+
+      // 댓글 및 재귀 답글 트리를 평탄화하여 각 항목의 레이아웃 정보를 계산
+      const threadItems = [];
+      async function collectThreadNodes(nodes, depth, prefixLabel) {
+        for (let i = 0; i < (nodes || []).length; i++) {
+          const node = nodes[i];
+          const img = await loadImageForCanvas(node.image || "");
+          const indent = Math.min(depth * indentStep, maxIndent);
+          const itemW = boxW - indent;
+          const imgSize = fitImageSize(img, itemW - 28, 220);
+          const label = depth === 0 ? `댓글 #${i + 1}` : `${depth}단계 답글`;
+          threadItems.push({
+            node,
+            depth,
+            indent,
+            label,
+            img,
+            imgSize
+          });
+          if (Array.isArray(node.replies) && node.replies.length > 0) {
+            await collectThreadNodes(node.replies, depth + 1, label);
+          }
+        }
+      }
+
+      await collectThreadNodes(post.comments || [], 0, "");
+
+      const measureCtx = document.createElement("canvas").getContext("2d");
+      measureCtx.font = "400 18.5px 'Noto Sans KR', sans-serif";
+      const postLines = wrapCanvasText(measureCtx, post.content, boxW - 32);
+
+      let totalHeight = 162; // 상단 여백 + 말머리 + 제목 + 본문 시작점
+      totalHeight += postLines.length * 30 + 24;
+      if (postImg && postImgSize.w > 0) {
+        totalHeight += postImgSize.h + 18;
+      }
+
+      const commentStartY = totalHeight + 16;
+      totalHeight = commentStartY + 34; // "댓글 및 답글 N개" 헤더
+
+      const measuredItems = threadItems.map((entry) => {
+        const itemW = boxW - entry.indent;
+        measureCtx.font = "400 16.5px 'Noto Sans KR', sans-serif";
+        const lines = wrapCanvasText(measureCtx, entry.node.content || "", itemW - 28);
+        let boxH = 44 + lines.length * 26 + 12;
+        if (entry.img && entry.imgSize.w > 0) {
+          boxH += entry.imgSize.h + 14;
+        }
+        return { ...entry, lines, boxH };
+      });
+
+      measuredItems.forEach((m) => {
+        totalHeight += m.boxH + 10;
+      });
+
+      totalHeight += 68; // 푸터 여백
+
       const canvas = document.createElement("canvas");
-      const width = 760;
-      const padding = 48;
+      canvas.width = width;
+      canvas.height = Math.max(360, totalHeight);
       const ctx = canvas.getContext("2d");
 
-      ctx.font = "400 19px 'Noto Sans KR', sans-serif";
-      const lines = wrapCanvasText(ctx, post.content, width - padding * 2 - 20);
-      const height = Math.max(380, 250 + lines.length * 32);
-
-      canvas.width = width;
-      canvas.height = height;
-
+      // 배경 및 메인 카드
       ctx.fillStyle = isDarkMode ? "#1E1F22" : "#F2F3F5";
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(0, 0, width, canvas.height);
 
       ctx.fillStyle = isDarkMode ? "#2B2D31" : "#FFFFFF";
-      roundRect(ctx, 24, 24, width - 48, height - 48, 20);
+      roundRect(ctx, cardMargin, cardMargin, width - cardMargin * 2, canvas.height - cardMargin * 2, 20);
       ctx.fill();
 
+      // 말머리 및 인기 배지
+      let badgeX = boxX;
       ctx.fillStyle = isDarkMode ? "rgba(88, 101, 242, 0.25)" : "#EEF0FE";
-      roundRect(ctx, padding, 54, 140, 30, 8);
+      roundRect(ctx, badgeX, 52, 152, 30, 8);
       ctx.fill();
-
       ctx.fillStyle = "#5865F2";
       ctx.font = "700 14px 'Noto Sans KR', sans-serif";
-      ctx.fillText(`#${post.number} · ${post.category}`, padding + 14, 74);
+      ctx.fillText(`#${post.number} · ${post.category}`, badgeX + 14, 72);
+      badgeX += 164;
 
+      if (isPopularPost(post)) {
+        ctx.fillStyle = isDarkMode ? "rgba(240, 140, 0, 0.22)" : "#FFF4E5";
+        roundRect(ctx, badgeX, 52, 122, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = isDarkMode ? "#FFA94D" : "#D96B00";
+        ctx.font = "800 13px 'Noto Sans KR', sans-serif";
+        ctx.fillText(`인기 · 추천 ${post.upvotes || 0}`, badgeX + 12, 72);
+      }
+
+      // 게시글 제목
       ctx.fillStyle = isDarkMode ? "#F2F3F5" : "#1E1F22";
-      ctx.font = "800 24px 'Noto Sans KR', sans-serif";
-      ctx.fillText(post.title, padding, 120);
+      ctx.font = "800 23px 'Noto Sans KR', sans-serif";
+      ctx.fillText(post.title, boxX, 114);
 
-      ctx.fillStyle = isDarkMode ? "#DBDEE1" : "#2E3035";
-      ctx.font = "400 19px 'Noto Sans KR', sans-serif";
-      lines.forEach((line, i) => ctx.fillText(line, padding, 166 + i * 32));
-
-      const footerY = height - 60;
-      ctx.fillStyle = "#5865F2";
-      ctx.font = "700 15px 'Noto Sans KR', sans-serif";
-      ctx.fillText("대나무숲은 비워둘 수 없습니다", padding, footerY);
+      // 게시글 본문 박스
+      const postBoxTop = 132;
+      const postBoxH = 26 + postLines.length * 30 + (postImg && postImgSize.w > 0 ? postImgSize.h + 18 : 0);
+      ctx.fillStyle = isDarkMode ? "#232428" : "#F9FAFB";
+      roundRect(ctx, boxX, postBoxTop, boxW, postBoxH, 10);
+      ctx.fill();
 
       ctx.fillStyle = isDarkMode ? "#949BA4" : "#80848E";
-      ctx.font = "400 14px 'Noto Sans KR', sans-serif";
+      ctx.font = "600 13px 'Noto Sans KR', sans-serif";
+      ctx.fillText(`익명 · ${post.createdAt}`, boxX + 16, postBoxTop + 22);
+
+      ctx.fillStyle = isDarkMode ? "#DBDEE1" : "#2E3035";
+      ctx.font = "400 18.5px 'Noto Sans KR', sans-serif";
+      postLines.forEach((line, i) => {
+        ctx.fillText(line, boxX + 16, postBoxTop + 48 + i * 30);
+      });
+
+      if (postImg && postImgSize.w > 0 && postImgSize.h > 0) {
+        const imgY = postBoxTop + 36 + postLines.length * 30 + 10;
+        ctx.drawImage(postImg, boxX + 16, imgY, postImgSize.w, postImgSize.h);
+      }
+
+      // 댓글 및 답글 섹션
+      const totalCmtCount = countPostComments(post);
+      ctx.fillStyle = isDarkMode ? "#B5BAC1" : "#4E5058";
+      ctx.font = "700 15px 'Noto Sans KR', sans-serif";
+      ctx.fillText(`댓글 및 답글 ${totalCmtCount}개`, boxX, commentStartY + 14);
+
+      let cursorY = commentStartY + 28;
+      for (const item of measuredItems) {
+        const itemX = boxX + item.indent;
+        const itemW = boxW - item.indent;
+
+        if (item.depth > 0) {
+          ctx.strokeStyle = "rgba(88, 101, 242, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(itemX - 11, cursorY + 4);
+          ctx.lineTo(itemX - 11, cursorY + item.boxH - 4);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = item.depth > 0
+          ? (isDarkMode ? "#1E1F22" : "#FFFFFF")
+          : (isDarkMode ? "#232428" : "#F9FAFB");
+        roundRect(ctx, itemX, cursorY, itemW, item.boxH, 9);
+        ctx.fill();
+
+        ctx.strokeStyle = isDarkMode ? "#3F4147" : "#E3E5E8";
+        ctx.lineWidth = 1;
+        roundRect(ctx, itemX, cursorY, itemW, item.boxH, 9);
+        ctx.stroke();
+
+        ctx.fillStyle = "#5865F2";
+        ctx.font = "700 12.5px 'Noto Sans KR', sans-serif";
+        ctx.fillText(item.label, itemX + 14, cursorY + 22);
+
+        const labelW = ctx.measureText(item.label).width;
+        ctx.fillStyle = isDarkMode ? "#949BA4" : "#80848E";
+        ctx.font = "500 12.5px 'Noto Sans KR', sans-serif";
+        ctx.fillText(`익명 · ${item.node.createdAt}`, itemX + 22 + labelW, cursorY + 22);
+
+        ctx.fillStyle = isDarkMode ? "#F2F3F5" : "#1E1F22";
+        ctx.font = "400 16.5px 'Noto Sans KR', sans-serif";
+        item.lines.forEach((line, idx) => {
+          ctx.fillText(line, itemX + 14, cursorY + 46 + idx * 26);
+        });
+
+        if (item.img && item.imgSize.w > 0 && item.imgSize.h > 0) {
+          const rImgY = cursorY + 34 + item.lines.length * 26 + 8;
+          ctx.drawImage(item.img, itemX + 14, rImgY, item.imgSize.w, item.imgSize.h);
+        }
+
+        cursorY += item.boxH + 10;
+      }
+
+      // 푸터
+      const footerY = canvas.height - 44;
+      ctx.fillStyle = "#5865F2";
+      ctx.font = "700 15px 'Noto Sans KR', sans-serif";
+      ctx.fillText("대나무숲은 비워둘 수 없습니다", boxX, footerY);
+
+      ctx.fillStyle = isDarkMode ? "#949BA4" : "#80848E";
+      ctx.font = "400 13.5px 'Noto Sans KR', sans-serif";
       ctx.textAlign = "right";
-      ctx.fillText(`익명 · ${post.createdAt}`, width - padding, footerY);
+      ctx.fillText(`익명 · ${post.createdAt}`, width - boxX, footerY);
       ctx.textAlign = "left";
 
       const link = document.createElement("a");
-      link.download = `bamboo_post_${post.number}.png`;
+      link.download = `bamboo_post_${post.number}_thread.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
-      showToast("이미지가 저장되었습니다.");
+      showToast("게시글과 답글 이미지가 저장되었습니다.");
     }
 
     function wrapCanvasText(ctx, text, maxWidth) {
       const result = [];
-      for (const para of text.split("\n")) {
+      for (const para of String(text || "").split("\n")) {
         let line = "";
         for (const char of para) {
           const test = line + char;
