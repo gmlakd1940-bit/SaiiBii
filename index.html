@@ -1538,13 +1538,80 @@
       }));
     }
 
+    function extractCreatedStamp(post) {
+      const idMatch = String(post.id || "").match(/post_(\d+)/);
+      if (idMatch) return Number(idMatch[1]);
+      const digits = String(post.createdAt || "").replace(/\D/g, "");
+      return digits ? Number(digits) : 0;
+    }
+
+    /**
+     * 이미 저장된 게시글 중 번호(number)가 겹치는 항목을 찾아
+     * 먼저 생성된 글의 번호는 유지하고, 늦게 생성된 글에는 고유 번호를 재할당합니다.
+     */
+    function reconcileDuplicatePostNumbers(rawPosts) {
+      const list = Array.isArray(rawPosts) ? rawPosts.filter(Boolean) : [];
+      if (list.length === 0) return { posts: [], changed: false };
+
+      let changed = false;
+      const usedNumbers = new Set();
+      let maxNum = 0;
+
+      for (const p of list) {
+        const n = Number(p.number);
+        if (Number.isInteger(n) && n > 0 && n > maxNum) {
+          maxNum = n;
+        }
+      }
+
+      // 먼저 생성된 순으로 정렬해 기존 번호의 우선순위를 결정
+      const orderedByCreation = [...list].sort((a, b) => extractCreatedStamp(a) - extractCreatedStamp(b));
+
+      for (const p of orderedByCreation) {
+        const currentNum = Number(p.number);
+        if (Number.isInteger(currentNum) && currentNum > 0 && !usedNumbers.has(currentNum)) {
+          p.number = currentNum;
+          usedNumbers.add(currentNum);
+          if (currentNum > maxNum) maxNum = currentNum;
+        } else {
+          maxNum += 1;
+          p.number = maxNum;
+          usedNumbers.add(maxNum);
+          changed = true;
+        }
+      }
+
+      return { posts: list, changed };
+    }
+
+    function getNextUniquePostNumber(extraPostsList = []) {
+      let maxNum = 0;
+      const pools = [posts, extraPostsList];
+
+      try {
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || "[]");
+        if (Array.isArray(stored)) pools.push(stored);
+      } catch (_) {}
+
+      for (const pool of pools) {
+        for (const p of pool || []) {
+          const n = Number(p && p.number);
+          if (Number.isInteger(n) && n > maxNum) {
+            maxNum = n;
+          }
+        }
+      }
+      return maxNum + 1;
+    }
+
     function normalizePosts(rawPosts) {
-      if (!rawPosts) return [];
+      if (!rawPosts) return { posts: [], changed: false };
       const arr = Array.isArray(rawPosts) ? rawPosts : Object.values(rawPosts);
-      return arr.filter(Boolean).map((p) => ({
+      const cleaned = arr.filter(Boolean).map((p) => ({
         ...p,
         comments: normalizeReplies(p.comments)
       }));
+      return reconcileDuplicatePostNumbers(cleaned);
     }
 
     function countRepliesTree(replies) {
@@ -1627,9 +1694,16 @@
 
         const postVal = postSnap.val();
         if (postVal && typeof postVal === "object") {
-          posts = normalizePosts(postVal);
+          const normalized = normalizePosts(postVal);
+          posts = normalized.posts;
+          if (normalized.changed) {
+            const fixedMap = {};
+            posts.forEach((p) => { fixedMap[p.id] = p; });
+            await db.ref("bamboo_forest/posts").set(fixedMap);
+          }
         } else if (!postVal) {
-          posts = normalizePosts(INITIAL_POSTS);
+          const normalized = normalizePosts(INITIAL_POSTS);
+          posts = normalized.posts;
           const mapInit = {};
           posts.forEach((p) => (mapInit[p.id] = p));
           await db.ref("bamboo_forest/posts").set(mapInit);
@@ -1766,7 +1840,13 @@
         if (!Array.isArray(channels) || channels.length === 0) channels = [...DEFAULT_CHANNELS];
 
         const savedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
-        posts = savedPosts ? normalizePosts(JSON.parse(savedPosts)) : normalizePosts(INITIAL_POSTS);
+        const normalized = savedPosts
+          ? normalizePosts(JSON.parse(savedPosts))
+          : normalizePosts(INITIAL_POSTS);
+        posts = normalized.posts;
+        if (normalized.changed) {
+          localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+        }
 
         const savedVotes = localStorage.getItem(STORAGE_KEYS.VOTES);
         userVotes = savedVotes ? JSON.parse(savedVotes) : {};
@@ -1774,7 +1854,7 @@
         customLogoCache = localStorage.getItem(STORAGE_KEYS.LOGO) || "";
       } catch (e) {
         channels = [...DEFAULT_CHANNELS];
-        posts = normalizePosts(INITIAL_POSTS);
+        posts = normalizePosts(INITIAL_POSTS).posts;
         userVotes = {};
         customLogoCache = "";
       }
@@ -2336,7 +2416,7 @@
       openModal("writeModal");
     });
 
-    document.getElementById("writeForm").addEventListener("submit", (e) => {
+    document.getElementById("writeForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const editId = document.getElementById("editPostId").value;
       const category = document.getElementById("postCategory").value;
@@ -2361,10 +2441,55 @@
 
       if (!/^\d{4}$/.test(password)) return;
 
-      const maxNum = posts.reduce((m, p) => Math.max(m, p.number || 0), 0);
+      const stamp = Date.now();
+      const postId = `post_${stamp}_${Math.random().toString(36).slice(2, 6)}`;
+      let assignedNumber = getNextUniquePostNumber();
+
+      if (isFirebaseEnabled && db) {
+        try {
+          const snap = await db.ref("bamboo_forest/posts").once("value");
+          const remoteMap = snap.val() || {};
+          const remoteList = Object.values(remoteMap).filter(Boolean);
+          assignedNumber = getNextUniquePostNumber(remoteList);
+
+          const newPost = {
+            id: postId,
+            number: assignedNumber,
+            category,
+            title,
+            content,
+            image: draftPostImage,
+            password,
+            upvotes: 0,
+            downvotes: 0,
+            createdAt: formatNow(),
+            comments: []
+          };
+
+          const txResult = await db.ref(`bamboo_forest/posts/${postId}`).transaction((current) => {
+            if (current === null) return newPost;
+            return current;
+          });
+
+          const finalPost = (txResult.snapshot && txResult.snapshot.val()) || newPost;
+          if (!posts.some((p) => p.id === finalPost.id)) {
+            posts.unshift(finalPost);
+          }
+          localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+          clearPostDraftImage();
+          renderFeed();
+          closeModal("writeModal");
+          showToast(`게시글(#${finalPost.number})이 등록되었습니다.`);
+          return;
+        } catch (err) {
+          console.error("Firebase 등록 중 오류, 로컬 번호로 대체:", err);
+          assignedNumber = getNextUniquePostNumber();
+        }
+      }
+
       const newPost = {
-        id: "post_" + Date.now(),
-        number: maxNum + 1,
+        id: postId,
+        number: assignedNumber,
         category,
         title,
         content,
@@ -2381,7 +2506,7 @@
       persistPost(newPost);
       renderFeed();
       closeModal("writeModal");
-      showToast("게시글이 등록되었습니다.");
+      showToast(`게시글(#${newPost.number})이 등록되었습니다.`);
     });
 
     function isAuthorized(itemPassword, inputPassword) {
@@ -2641,7 +2766,6 @@
 
       const width = 780;
       const cardMargin = 24;
-      const innerPad = 44;
       const boxX = cardMargin + 20;
       const boxW = width - (cardMargin + 20) * 2;
       const indentStep = 22;
@@ -2650,9 +2774,8 @@
       const postImg = await loadImageForCanvas(post.image || "");
       const postImgSize = fitImageSize(postImg, boxW - 32, 300);
 
-      // 댓글 및 재귀 답글 트리를 평탄화하여 각 항목의 레이아웃 정보를 계산
       const threadItems = [];
-      async function collectThreadNodes(nodes, depth, prefixLabel) {
+      async function collectThreadNodes(nodes, depth) {
         for (let i = 0; i < (nodes || []).length; i++) {
           const node = nodes[i];
           const img = await loadImageForCanvas(node.image || "");
@@ -2669,25 +2792,25 @@
             imgSize
           });
           if (Array.isArray(node.replies) && node.replies.length > 0) {
-            await collectThreadNodes(node.replies, depth + 1, label);
+            await collectThreadNodes(node.replies, depth + 1);
           }
         }
       }
 
-      await collectThreadNodes(post.comments || [], 0, "");
+      await collectThreadNodes(post.comments || [], 0);
 
       const measureCtx = document.createElement("canvas").getContext("2d");
       measureCtx.font = "400 18.5px 'Noto Sans KR', sans-serif";
       const postLines = wrapCanvasText(measureCtx, post.content, boxW - 32);
 
-      let totalHeight = 162; // 상단 여백 + 말머리 + 제목 + 본문 시작점
+      let totalHeight = 162;
       totalHeight += postLines.length * 30 + 24;
       if (postImg && postImgSize.w > 0) {
         totalHeight += postImgSize.h + 18;
       }
 
       const commentStartY = totalHeight + 16;
-      totalHeight = commentStartY + 34; // "댓글 및 답글 N개" 헤더
+      totalHeight = commentStartY + 34;
 
       const measuredItems = threadItems.map((entry) => {
         const itemW = boxW - entry.indent;
@@ -2704,14 +2827,13 @@
         totalHeight += m.boxH + 10;
       });
 
-      totalHeight += 68; // 푸터 여백
+      totalHeight += 68;
 
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = Math.max(360, totalHeight);
       const ctx = canvas.getContext("2d");
 
-      // 배경 및 메인 카드
       ctx.fillStyle = isDarkMode ? "#1E1F22" : "#F2F3F5";
       ctx.fillRect(0, 0, width, canvas.height);
 
@@ -2719,7 +2841,6 @@
       roundRect(ctx, cardMargin, cardMargin, width - cardMargin * 2, canvas.height - cardMargin * 2, 20);
       ctx.fill();
 
-      // 말머리 및 인기 배지
       let badgeX = boxX;
       ctx.fillStyle = isDarkMode ? "rgba(88, 101, 242, 0.25)" : "#EEF0FE";
       roundRect(ctx, badgeX, 52, 152, 30, 8);
@@ -2738,12 +2859,10 @@
         ctx.fillText(`인기 · 추천 ${post.upvotes || 0}`, badgeX + 12, 72);
       }
 
-      // 게시글 제목
       ctx.fillStyle = isDarkMode ? "#F2F3F5" : "#1E1F22";
       ctx.font = "800 23px 'Noto Sans KR', sans-serif";
       ctx.fillText(post.title, boxX, 114);
 
-      // 게시글 본문 박스
       const postBoxTop = 132;
       const postBoxH = 26 + postLines.length * 30 + (postImg && postImgSize.w > 0 ? postImgSize.h + 18 : 0);
       ctx.fillStyle = isDarkMode ? "#232428" : "#F9FAFB";
@@ -2765,7 +2884,6 @@
         ctx.drawImage(postImg, boxX + 16, imgY, postImgSize.w, postImgSize.h);
       }
 
-      // 댓글 및 답글 섹션
       const totalCmtCount = countPostComments(post);
       ctx.fillStyle = isDarkMode ? "#B5BAC1" : "#4E5058";
       ctx.font = "700 15px 'Noto Sans KR', sans-serif";
@@ -2819,7 +2937,6 @@
         cursorY += item.boxH + 10;
       }
 
-      // 푸터
       const footerY = canvas.height - 44;
       ctx.fillStyle = "#5865F2";
       ctx.font = "700 15px 'Noto Sans KR', sans-serif";
