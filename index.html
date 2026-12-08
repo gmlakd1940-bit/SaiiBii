@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>대나무숲은 비워둘 수 없습니다</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blurple: #5865F2;
+      --blurple-hover: #4752C4;
+      --blurple-soft: #EEF0FE;
+      --bg-page: #F2F3F5;
+      --bg-sidebar: #EBEDEF;
+      --bg-card: #FFFFFF;
+      --bg-subcard: #F9FAFB;
+      --bg-nested: #FFFFFF;
+      --bg-input: #F2F3F5;
+      --bg-hover: rgba(0, 0, 0, 0.045);
+      --bg-badge: #E8EAED;
+      --border: #E3E5E8;
+      --border-strong: #D4D7DC;
+      --text-main: #1E1F22;
+      --text-sub: #4E5058;
+      --text-muted: #80848E;
+      --green: #23A55A;
+      --red: #DA373C;
+      --red-soft: #FDECEC;
+      --red-border: #F8C9CB;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    body.dark-mode {
+      --blurple: #5865F2;
+      --blurple-hover: #4752C4;
+      --blurple-soft: rgba(88, 101, 242, 0.22);
+      --bg-page: #313338;
+      --bg-sidebar: #2B2D31;
+      --bg-card: #2B2D31;
+      --bg-subcard: #232428;
+      --bg-nested: #1E1F22;
+      --bg-input: #1E1F22;
+      --bg-hover: rgba(255, 255, 255, 0.06);
+      --bg-badge: #383A40;
+      --border: #3F4147;
+      --border-strong: #4E5058;
+      --text-main: #F2F3F5;
+      --text-sub: #B5BAC1;
+      --text-muted: #949BA4;
+      --green: #23A55A;
+      --red: #F23F43;
+      --red-soft: rgba(242, 63, 67, 0.16);
+      --red-border: rgba(242, 63, 67, 0.35);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.24);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: 60px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .logo-trigger {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--blurple-soft);
+      border: 1px solid rgba(88, 101, 242, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .logo-trigger:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(88, 101, 242, 0.25);
+    }
+
+    .logo-trigger img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .logo-badge {
+      position: absolute;
+      inset: 0;
+      background: rgba(30, 31, 34, 0.78);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .logo-trigger:hover .logo-badge {
+      opacity: 1;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text p {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      width: 210px;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 36px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px 0 34px;
+      font-size: 13px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .search-box input:focus {
+      background: var(--bg-card);
+      border-color: var(--blurple);
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .btn-primary {
+      background: var(--blurple);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blurple-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+    }
+
+    .app-shell {
+      display: flex;
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 8px;
+    }
+
+    .sidebar-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .manage-link {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blurple);
+      padding: 2px 4px;
+    }
+
+    .manage-link:hover {
+      text-decoration: underline;
+    }
+
+    .channel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .channel-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-sub);
+    }
+
+    .channel-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .channel-btn.active {
+      background: var(--blurple-soft);
+      color: var(--blurple);
+      font-weight: 700;
+    }
+
+    .channel-btn .hash {
+      color: var(--text-muted);
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .channel-btn.active .hash {
+      color: var(--blurple);
+    }
+
+    .channel-count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: var(--bg-hover);
+      color: var(--text-sub);
+    }
+
+    .channel-btn.active .channel-count {
+      background: var(--blurple);
+      color: #fff;
+    }
+
+    .sidebar-footer {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .sidebar-stat {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .sidebar-stat:last-child {
+      margin-bottom: 0;
+    }
+
+    .sidebar-stat strong {
+      color: var(--blurple);
+      font-weight: 700;
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .board-list-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .board-list-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .board-list-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      display: inline-block;
+    }
+
+    .sort-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-input);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .sort-tab {
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      border-radius: 6px;
+    }
+
+    .sort-tab.active {
+      background: var(--bg-card);
+      color: var(--blurple);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .board-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .board-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    .board-table th {
+      background: var(--bg-subcard);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .board-table td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    .board-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .board-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .board-table tbody tr:hover {
+      background: var(--bg-hover);
+    }
+
+    .col-num {
+      width: 60px;
+      text-align: center;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .col-cat {
+      width: 92px;
+      white-space: nowrap;
+    }
+
+    .cat-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--blurple-soft);
+      color: var(--blurple);
+    }
+
+    .col-title {
+      min-width: 160px;
+    }
+
+    .title-cell-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .title-text {
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .img-indicator {
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--bg-badge);
+      color: var(--text-sub);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .cmt-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blurple);
+      flex-shrink: 0;
+    }
+
+    .col-date {
+      width: 125px;
+      color: var(--text-muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .col-vote {
+      width: 74px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .post-feed {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .post-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: 112px;
+    }
+
+    .post-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .post-title-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .post-number {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--blurple);
+      background: var(--blurple-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .post-category {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .post-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .post-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sub);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--blurple);
+      color: var(--blurple);
+      background: var(--blurple-soft);
+    }
+
+    .tool-btn.up-active {
+      background: var(--blurple);
+      border-color: var(--blurple);
+      color: #fff;
+    }
+
+    .tool-btn.down-active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .post-body-box {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .post-meta-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .anon-badge {
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-badge);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    .post-text {
+      font-size: 14px;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .attached-image {
+      display: block;
+      max-width: 100%;
+      max-height: 360px;
+      margin-top: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      object-fit: contain;
+    }
+
+    .attached-image-sm {
+      display: block;
+      max-width: 100%;
+      width: 240px;
+      max-height: 200px;
+      margin-top: 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      object-fit: contain;
+    }
+
+    .comments-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comments-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .comment-card {
+      background: var(--bg-subcard);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+    }
+
+    .comment-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .comment-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-action {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      padding: 3px 7px;
+      border-radius: 4px;
+    }
+
+    .mini-action:hover {
+      background: var(--blurple-soft);
+      color: var(--blurple);
+    }
+
+    .mini-action.del:hover {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .comment-text {
+      font-size: 13.5px;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .nested-replies {
+      margin-top: 9px;
+      margin-left: 10px;
+      padding-left: 10px;
+      border-left: 2px solid rgba(88, 101, 242, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .nested-item {
+      background: var(--bg-nested);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+
+    .nested-form {
+      margin-top: 8px;
+      margin-left: 10px;
+      padding-left: 10px;
+      border-left: 2px solid var(--blurple);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nested-form.open {
+      display: flex;
+    }
+
+    .form-inline-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .form-inline-row input[type="password"],
+    .form-inline-row textarea {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg-input);
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .form-inline-row input[type="password"]:focus,
+    .form-inline-row textarea:focus {
+      background: var(--bg-card);
+      border-color: var(--blurple);
+    }
+
+    .form-inline-row input[type="password"] {
+      height: 36px;
+      padding: 0 10px;
+      width: 126px;
+    }
+
+    .form-inline-row textarea {
+      flex: 1 1 180px;
+      min-height: 42px;
+      padding: 8px 10px;
+      resize: vertical;
+    }
+
+    .img-attach-label {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .img-attach-label:hover {
+      border-color: var(--blurple);
+      color: var(--blurple);
+      background: var(--blurple-soft);
+    }
+
+    .img-preview-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 10px;
+      background: var(--blurple-soft);
+      border: 1px solid rgba(88, 101, 242, 0.3);
+      border-radius: 7px;
+      font-size: 12px;
+      color: var(--blurple);
+      font-weight: 600;
+      width: fit-content;
+    }
+
+    .img-preview-chip img {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      object-fit: cover;
+    }
+
+    .comment-form {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 490px;
+      background: var(--bg-card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 75dvh;
+      overflow-y: auto;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-input);
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      background: var(--bg-card);
+      border-color: var(--blurple);
+    }
+
+    .modal-footer {
+      padding: 13px 18px;
+      background: var(--bg-subcard);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .channel-manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .logo-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      background: var(--bg-input);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .logo-preview-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-preview-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .lightbox-img {
+      max-width: 94vw;
+      max-height: 86dvh;
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 10px);
+      background: #111214;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 200;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .topbar {
+        padding: 8px 12px;
+      }
+      .topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .search-box {
+        flex: 1 1 140px;
+        width: auto;
+      }
+      .btn {
+        height: 34px;
+        padding: 0 11px;
+        font-size: 12.5px;
+      }
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+        gap: 0;
+      }
+      .channel-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .channel-btn {
+        width: auto;
+        white-space: nowrap;
+        padding: 6px 10px;
+        font-size: 13px;
+        gap: 6px;
+      }
+      .sidebar-footer, .col-date {
+        display: none;
+      }
+      .main-content {
+        padding: 12px;
+        gap: 14px;
+      }
+      .board-table th, .board-table td {
+        padding: 9px 8px;
+        font-size: 12px;
+      }
+      .col-num {
+        width: 44px;
+      }
+      .col-cat {
+        width: auto;
+      }
+      .col-vote {
+        width: 52px;
+      }
+      .post-card {
+        padding: 14px;
+      }
+      .attached-image-sm {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <button type="button" class="logo-trigger" id="logoTriggerBtn" title="관리자 전용: 로고 이미지 변경">
+        <span id="headerLogoContainer"></span>
+        <span class="logo-badge">로고</span>
+      </button>
+      <div class="brand-text">
+        <h1>대나무숲은 비워둘 수 없습니다</h1>
+        <p id="syncStatusText">자유 익명 게시판</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="게시글 및 검색어 입력..." />
+      </div>
+      <button type="button" class="btn btn-secondary" id="themeToggleBtn">다크 모드</button>
+      <button type="button" class="btn btn-primary" id="openWriteModalBtn">+ 글쓰기</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-head">
+          <span class="sidebar-section-title">말머리 채널</span>
+          <button type="button" class="manage-link" id="openChannelManageBtn">채널 관리</button>
+        </div>
+        <nav class="channel-list" id="channelList"></nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-stat">
+          <span>전체 게시글</span>
+          <strong id="statPosts">0개</strong>
+        </div>
+        <div class="sidebar-stat">
+          <span>전체 댓글</span>
+          <strong id="statComments">0개</strong>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="board-list-card">
+        <div class="board-list-header">
+          <div class="board-list-title">
+            <span class="live-dot"></span>
+            <span>게시글 목록</span>
+          </div>
+          <div class="sort-tabs">
+            <button type="button" class="sort-tab active" data-sort="latest">최신순</button>
+            <button type="button" class="sort-tab" data-sort="popular">추천순</button>
+            <button type="button" class="sort-tab" data-sort="comments">댓글순</button>
+          </div>
+        </div>
+        <div class="board-table-wrap">
+          <table class="board-table">
+            <thead>
+              <tr>
+                <th class="col-num">번호</th>
+                <th class="col-cat">말머리</th>
+                <th class="col-title">제목</th>
+                <th class="col-date">작성일</th>
+                <th class="col-vote">추천</th>
+              </tr>
+            </thead>
+            <tbody id="boardTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="post-feed" id="postFeed"></section>
+    </main>
+  </div>
+
+  <!-- 새 게시글 작성 / 편집 / 이동 모달 -->
+  <div class="modal-backdrop" id="writeModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="writeModalTitle">새 게시글 작성</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 9px;border-radius:6px;" onclick="closeModal('writeModal')">✕</button>
+      </div>
+      <form id="writeForm">
+        <div class="modal-body">
+          <input type="hidden" id="editPostId" value="" />
+          <div class="form-group">
+            <label for="postCategory">말머리 채널</label>
+            <select id="postCategory"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="postTitle">제목</label>
+            <input type="text" id="postTitle" maxlength="60" required placeholder="제목을 입력하세요" />
+          </div>
+
+          <div class="form-group">
+            <label for="postContent">내용 (작성자는 자동으로 익명 처리됩니다)</label>
+            <textarea id="postContent" rows="5" maxlength="1000" required placeholder="대나무숲은 비워둘 수 없습니다. 이야기를 남겨주세요."></textarea>
+          </div>
+
+          <div class="form-group" id="postImageGroup">
+            <label for="postImageInput">이미지 첨부 (선택)</label>
+            <input type="file" id="postImageInput" accept="image/*" />
+            <div id="postImagePreviewArea"></div>
+          </div>
+
+          <div class="form-group" id="passwordFieldGroup">
+            <label for="postPassword">비밀번호 (숫자 4자리 - 본인 편집/이동/삭제용)</label>
+            <input type="password" id="postPassword" maxlength="4" pattern="\d{4}" inputmode="numeric" required placeholder="예: 1234" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('writeModal')">취소</button>
+          <button type="submit" class="btn btn-primary" id="writeSubmitBtn">등록하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 비밀번호 확인 모달 -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal" style="max-width: 390px;">
+      <div class="modal-header">
+        <h2 id="authModalTitle">비밀번호 확인</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 9px;border-radius:6px;" onclick="closeModal('authModal')">✕</button>
+      </div>
+      <form id="authForm">
+        <div class="modal-body">
+          <p id="authModalDesc" style="font-size:13px;color:var(--text-sub);"></p>
+          <div class="form-group">
+            <input type="password" id="authPasswordInput" maxlength="8" inputmode="numeric" required placeholder="비밀번호 입력" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('authModal')">취소</button>
+          <button type="submit" class="btn btn-primary">확인</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 관리자 전용: 말머리 채널 관리 모달 -->
+  <div class="modal-backdrop" id="channelModal">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h2>말머리 채널 관리 (관리자 전용)</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 9px;border-radius:6px;" onclick="closeModal('channelModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form class="form-inline-row" id="addChannelForm">
+          <input type="text" id="newChannelInput" maxlength="16" placeholder="새 말머리 이름" style="flex:1;height:36px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--bg-input);color:var(--text-main);" required />
+          <button type="submit" class="btn btn-primary btn-sm">추가</button>
+        </form>
+        <div id="channelManageList" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('channelModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 전용: 로고 변경 모달 -->
+  <div class="modal-backdrop" id="logoModal">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-header">
+        <h2>로고 이미지 변경 (관리자 전용)</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 9px;border-radius:6px;" onclick="closeModal('logoModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="logo-preview-box">
+          <div class="logo-preview-thumb" id="logoModalPreview"></div>
+          <div style="font-size:12.5px;color:var(--text-sub);">
+            <strong style="color:var(--text-main);display:block;margin-bottom:2px;">현재 로고</strong>
+            관리자 인증을 거친 로고 이미지만 반영됩니다.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="logoFileInput">이미지 파일 업로드</label>
+          <input type="file" id="logoFileInput" accept="image/*" />
+        </div>
+
+        <div class="form-group">
+          <label for="logoUrlInput">이미지 URL 입력</label>
+          <div style="display:flex;gap:6px;">
+            <input type="url" id="logoUrlInput" style="flex:1;" placeholder="https://example.com/logo.png" />
+            <button type="button" class="btn btn-primary btn-sm" id="applyLogoUrlBtn">적용</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-danger btn-sm" id="resetLogoBtn">기본 로고로 초기화</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal('logoModal')">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이미지 확대 모달 -->
+  <div class="modal-backdrop" id="imageLightbox" onclick="closeModal('imageLightbox')">
+    <img id="lightboxImg" class="lightbox-img" src="" alt="첨부 이미지 확대" />
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBOfufc3hXzlojHZS6Z13Bll0rTj2ziSkI",
+  authDomain: "saiibi.firebaseapp.com",
+  databaseURL: "https://saiibi-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "saiibi",
+  storageBucket: "saiibi.firebasestorage.app",
+  messagingSenderId: "718521583539",
+  appId: "1:718521583539:web:87ae3028c8b039d0c7adc6",
+  measurementId: "G-8TQKD43PE1"
+    };
+
+    const ADMIN_PIN = "1940";
+    const DEFAULT_CUSTOM_LOGO_URL = "";
+
+    const STORAGE_KEYS = {
+      POSTS: "bamboo_forest_posts_v3",
+      CHANNELS: "bamboo_forest_channels_v3",
+      VOTES: "bamboo_forest_votes_v3",
+      LOGO: "bamboo_forest_custom_logo_v3",
+      THEME: "bamboo_forest_theme_v1"
+    };
+
+    const DEFAULT_CHANNELS = ["자유", "고백", "하소연", "칭찬", "비밀", "질문"];
+
+    const INITIAL_POSTS = [
+      {
+        id: "post_1",
+        number: 1,
+        category: "자유",
+        title: "대나무숲은 비워둘 수 없습니다",
+        content: "아무도 쓰지 않더라도, 이곳은 늘 누군가의 이야기로 채워질 공간입니다.\n마음이 무거울 때 편하게 털어놓고 가세요. (샘플 글 비밀번호: 1234 / 관리자 PIN: 0000)",
+        image: "",
+        password: "1234",
+        upvotes: 24,
+        downvotes: 1,
+        createdAt: "2026.12.09 00:05",
+        comments: [
+          {
+            id: "cmt_1",
+            content: "좋은 공간 만들어줘서 고마워. 밤마다 들러서 털어놓고 갈게.",
+            image: "",
+            password: "1234",
+            createdAt: "2026.12.09 00:11",
+            replies: [
+              {
+                id: "rep_1",
+                content: "나도 밤에 자주 들어올 것 같아!",
+                image: "",
+                password: "1234",
+                createdAt: "2026.12.09 00:14"
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let db = null;
+    let isFirebaseEnabled = false;
+    let channels = [];
+    let posts = [];
+    let userVotes = {};
+    let activeCategory = "ALL";
+    let activeSort = "latest";
+    let searchQuery = "";
+    let pendingAuthAction = null;
+    let isDarkMode = false;
+    let customLogoCache = "";
+
+    let draftPostImage = "";
+    const draftCommentImages = {};
+    const draftNestedImages = {};
+
+    function initFirebase() {
+      if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.databaseURL) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          db = firebase.database();
+          isFirebaseEnabled = true;
+          document.getElementById("syncStatusText").textContent = "자유 익명 게시판 · 실시간 연결됨";
+
+          db.ref("bamboo_forest/channels").on("value", (snap) => {
+            const val = snap.val();
+            if (Array.isArray(val) && val.length > 0) {
+              channels = val;
+            } else if (!val) {
+              db.ref("bamboo_forest/channels").set([...DEFAULT_CHANNELS]);
+              channels = [...DEFAULT_CHANNELS];
+            }
+            renderSidebar();
+            if (document.getElementById("channelModal").classList.contains("open")) {
+              renderChannelManageList();
+            }
+          });
+
+          db.ref("bamboo_forest/posts").on("value", (snap) => {
+            const val = snap.val();
+            if (val && typeof val === "object") {
+              posts = Object.values(val).map((p) => ({
+                ...p,
+                comments: Array.isArray(p.comments)
+                  ? p.comments.map((c) => ({ ...c, replies: Array.isArray(c.replies) ? c.replies : [] }))
+                  : []
+              }));
+            } else if (!val) {
+              const mapInit = {};
+              INITIAL_POSTS.forEach((p) => (mapInit[p.id] = p));
+              db.ref("bamboo_forest/posts").set(mapInit);
+              posts = [...INITIAL_POSTS];
+            }
+            renderFeed();
+          });
+
+          db.ref("bamboo_forest/logo").on("value", (snap) => {
+            customLogoCache = snap.val() || "";
+            renderLogoElements();
+          });
+
+          return true;
+        } catch (err) {
+          console.error("Firebase 초기화 실패:", err);
+        }
+      }
+
+      document.getElementById("syncStatusText").textContent = "자유 익명 게시판 · 로컬 저장 모드";
+      return false;
+    }
+
+    function compressImageFile(file, maxDim = 900, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openImageLightbox(src) {
+      if (!src) return;
+      document.getElementById("lightboxImg").src = src;
+      openModal("imageLightbox");
+    }
+
+    function applyTheme(dark) {
+      isDarkMode = !!dark;
+      document.body.classList.toggle("dark-mode", isDarkMode);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) btn.textContent = isDarkMode ? "라이트 모드" : "다크 모드";
+      localStorage.setItem(STORAGE_KEYS.THEME, isDarkMode ? "dark" : "light");
+    }
+
+    function initTheme() {
+      applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) === "dark");
+    }
+
+    document.getElementById("themeToggleBtn").addEventListener("click", () => {
+      applyTheme(!isDarkMode);
+    });
+
+    function getDefaultLogoSVG(size = 28) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#5865F2" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="18" x2="22" y2="62" />
+            <line x1="22" y1="36" x2="42" y2="36" />
+            <path d="M26 70 L40 84 L52 72 L64 72" />
+            <line x1="64" y1="14" x2="64" y2="54" />
+            <path d="M64 44 L82 44 L82 24" />
+            <line x1="58" y1="56" x2="70" y2="56" />
+            <line x1="58" y1="64" x2="70" y2="64" />
+            <line x1="64" y1="64" x2="64" y2="84" />
+          </g>
+          <circle cx="22" cy="18" r="7" fill="#5865F2" />
+          <circle cx="42" cy="36" r="7" fill="#5865F2" />
+          <circle cx="82" cy="24" r="7" fill="#5865F2" />
+          <circle cx="64" cy="84" r="7" fill="#5865F2" />
+        </svg>
+      `;
+    }
+
+    function getActiveLogoSrc() {
+      if (isFirebaseEnabled) {
+        return customLogoCache || DEFAULT_CUSTOM_LOGO_URL || "";
+      }
+      return localStorage.getItem(STORAGE_KEYS.LOGO) || DEFAULT_CUSTOM_LOGO_URL || "";
+    }
+
+    function setActiveLogoSrc(val) {
+      if (isFirebaseEnabled) {
+        db.ref("bamboo_forest/logo").set(val || "");
+      } else {
+        if (val) localStorage.setItem(STORAGE_KEYS.LOGO, val);
+        else localStorage.removeItem(STORAGE_KEYS.LOGO);
+        renderLogoElements();
+      }
+    }
+
+    function renderLogoElements() {
+      const src = getActiveLogoSrc();
+      const headerBox = document.getElementById("headerLogoContainer");
+      const modalBox = document.getElementById("logoModalPreview");
+      if (src) {
+        headerBox.innerHTML = `<img src="${escapeAttr(src)}" alt="로고" />`;
+        modalBox.innerHTML = `<img src="${escapeAttr(src)}" alt="로고 미리보기" />`;
+      } else {
+        headerBox.innerHTML = getDefaultLogoSVG(28);
+        modalBox.innerHTML = getDefaultLogoSVG(38);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const savedChannels = localStorage.getItem(STORAGE_KEYS.CHANNELS);
+        channels = savedChannels ? JSON.parse(savedChannels) : [...DEFAULT_CHANNELS];
+        if (!Array.isArray(channels) || channels.length === 0) channels = [...DEFAULT_CHANNELS];
+
+        const savedPosts = localStorage.getItem(STORAGE_KEYS.POSTS);
+        posts = savedPosts ? JSON.parse(savedPosts) : [...INITIAL_POSTS];
+
+        const savedVotes = localStorage.getItem(STORAGE_KEYS.VOTES);
+        userVotes = savedVotes ? JSON.parse(savedVotes) : {};
+      } catch (e) {
+        channels = [...DEFAULT_CHANNELS];
+        posts = [...INITIAL_POSTS];
+        userVotes = {};
+      }
+    }
+
+    function persistChannels() {
+      localStorage.setItem(STORAGE_KEYS.CHANNELS, JSON.stringify(channels));
+      if (isFirebaseEnabled) {
+        db.ref("bamboo_forest/channels").set(channels);
+      }
+    }
+
+    function persistPost(post) {
+      localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+      if (isFirebaseEnabled) {
+        db.ref(`bamboo_forest/posts/${post.id}`).set(post);
+      }
+    }
+
+    function removePostRemote(postId) {
+      localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+      if (isFirebaseEnabled) {
+        db.ref(`bamboo_forest/posts/${postId}`).remove();
+      }
+    }
+
+    function saveVotes() {
+      localStorage.setItem(STORAGE_KEYS.VOTES, JSON.stringify(userVotes));
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+
+    function countPostComments(post) {
+      return (post.comments || []).reduce((sum, c) => sum + 1 + ((c.replies && c.replies.length) || 0), 0);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function populateCategorySelect(selectedValue) {
+      const select = document.getElementById("postCategory");
+      select.innerHTML = channels
+        .map((ch) => `<option value="${escapeAttr(ch)}" ${ch === selectedValue ? "selected" : ""}>${escapeHtml(ch)}</option>`)
+        .join("");
+    }
+
+    function getFilteredPosts() {
+      let list = [...posts];
+      if (activeCategory !== "ALL") {
+        list = list.filter((p) => p.category === activeCategory);
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        list = list.filter(
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            p.content.toLowerCase().includes(q) ||
+            (p.comments || []).some(
+              (c) =>
+                c.content.toLowerCase().includes(q) ||
+                ((c.replies || []).some((r) => r.content.toLowerCase().includes(q)))
+            )
+        );
+      }
+
+      if (activeSort === "latest") {
+        list.sort((a, b) => b.number - a.number);
+      } else if (activeSort === "popular") {
+        list.sort((a, b) => (b.upvotes || 0) - (a.upvotes || 0) || b.number - a.number);
+      } else if (activeSort === "comments") {
+        list.sort((a, b) => countPostComments(b) - countPostComments(a) || b.number - a.number);
+      }
+      return list;
+    }
+
+    function renderSidebar() {
+      const container = document.getElementById("channelList");
+      const items = [
+        { key: "ALL", label: "전체-외침", count: posts.length },
+        ...channels.map((ch) => ({
+          key: ch,
+          label: ch,
+          count: posts.filter((p) => p.category === ch).length
+        }))
+      ];
+
+      container.innerHTML = items
+        .map((item) => {
+          const activeClass = activeCategory === item.key ? "active" : "";
+          return `
+            <button type="button" class="channel-btn ${activeClass}" onclick="selectCategory('${escapeAttr(item.key)}')">
+              <span><span class="hash">#</span>${escapeHtml(item.label)}</span>
+              <span class="channel-count">${item.count}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const totalComments = posts.reduce((sum, p) => sum + countPostComments(p), 0);
+      document.getElementById("statPosts").textContent = `${posts.length}개`;
+      document.getElementById("statComments").textContent = `${totalComments}개`;
+    }
+
+    function renderBoardTable(filtered) {
+      const tbody = document.getElementById("boardTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted);">
+              표시할 게시글이 없습니다.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((p) => {
+          const cCount = countPostComments(p);
+          const hasImg = !!p.image;
+          return `
+            <tr onclick="scrollToPost('${p.id}')">
+              <td class="col-num">${p.number}</td>
+              <td class="col-cat"><span class="cat-pill">${escapeHtml(p.category)}</span></td>
+              <td class="col-title">
+                <div class="title-cell-wrap">
+                  <span class="title-text">${escapeHtml(p.title)}</span>
+                  ${hasImg ? `<span class="img-indicator">사진</span>` : ""}
+                  ${cCount > 0 ? `<span class="cmt-badge">[${cCount}]</span>` : ""}
+                </div>
+              </td>
+              <td class="col-date">${escapeHtml(p.createdAt)}</td>
+              <td class="col-vote">${p.upvotes || 0}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderFeed() {
+      const filtered = getFilteredPosts();
+      renderSidebar();
+      renderBoardTable(filtered);
+
+      const feedEl = document.getElementById("postFeed");
+      if (filtered.length === 0) {
+        feedEl.innerHTML = `<div class="empty-state">조건에 맞는 게시글이 없습니다.</div>`;
+        return;
+      }
+
+      feedEl.innerHTML = filtered
+        .map((post) => {
+          const voteState = userVotes[post.id] || "";
+          const totalComments = countPostComments(post);
+
+          const commentsHtml = (post.comments || [])
+            .map((cmt, cIdx) => {
+              const nestedList = (cmt.replies || [])
+                .map(
+                  (rep) => `
+                  <div class="nested-item">
+                    <div class="comment-top">
+                      <div class="comment-meta">
+                        <span class="anon-badge">익명</span>
+                        <span>${escapeHtml(rep.createdAt)}</span>
+                      </div>
+                      <div class="comment-actions">
+                        <button type="button" class="mini-action del" onclick="requestDeleteNestedReply('${post.id}', '${cmt.id}', '${rep.id}')">삭제</button>
+                      </div>
+                    </div>
+                    <div class="comment-text">${escapeHtml(rep.content)}</div>
+                    ${rep.image ? `<img class="attached-image-sm" src="${escapeAttr(rep.image)}" alt="답글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
+                  </div>
+                `
+                )
+                .join("");
+
+              return `
+                <div class="comment-card">
+                  <div class="comment-top">
+                    <div class="comment-meta">
+                      <strong style="color:var(--blurple);">#${cIdx + 1}</strong>
+                      <span class="anon-badge">익명</span>
+                      <span>${escapeHtml(cmt.createdAt)}</span>
+                    </div>
+                    <div class="comment-actions">
+                      <button type="button" class="mini-action" onclick="toggleNestedForm('${cmt.id}')">답글 달기 (${(cmt.replies || []).length})</button>
+                      <button type="button" class="mini-action del" onclick="requestDeleteComment('${post.id}', '${cmt.id}')">삭제</button>
+                    </div>
+                  </div>
+                  <div class="comment-text">${escapeHtml(cmt.content)}</div>
+                  ${cmt.image ? `<img class="attached-image-sm" src="${escapeAttr(cmt.image)}" alt="댓글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
+
+                  ${nestedList ? `<div class="nested-replies">${nestedList}</div>` : ""}
+
+                  <form class="nested-form" id="nested-form-${cmt.id}" onsubmit="submitNestedReply(event, '${post.id}', '${cmt.id}')">
+                    <div class="form-inline-row">
+                      <input type="password" id="nested-pass-${cmt.id}" maxlength="4" pattern="\\d{4}" inputmode="numeric" required placeholder="비밀번호 4자리" />
+                      <textarea id="nested-text-${cmt.id}" maxlength="400" required placeholder="이 댓글에 답글 남기기..."></textarea>
+                      <label class="img-attach-label">
+                        사진 첨부
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleNestedImageSelect(event, '${cmt.id}')" />
+                      </label>
+                      <button type="submit" class="btn btn-primary btn-sm">답글 등록</button>
+                    </div>
+                    <div id="nested-img-preview-${cmt.id}"></div>
+                  </form>
+                </div>
+              `;
+            })
+            .join("");
+
+          return `
+            <article class="post-card" id="post-${post.id}">
+              <div class="post-head">
+                <div class="post-title-area">
+                  <span class="post-number">#${post.number}</span>
+                  <span class="post-category">${escapeHtml(post.category)}</span>
+                  <h2 class="post-title">${escapeHtml(post.title)}</h2>
+                </div>
+                <div class="post-tools">
+                  <button type="button" class="tool-btn ${voteState === "up" ? "up-active" : ""}" onclick="votePost('${post.id}', 'up')">추천 ${post.upvotes || 0}</button>
+                  <button type="button" class="tool-btn ${voteState === "down" ? "down-active" : ""}" onclick="votePost('${post.id}', 'down')">비추 ${post.downvotes || 0}</button>
+                  <button type="button" class="tool-btn" onclick="exportPostCardImage('${post.id}')">이미지 저장</button>
+                  <button type="button" class="tool-btn" onclick="copyPostText('${post.id}')">복사</button>
+                  <button type="button" class="tool-btn" onclick="requestMovePost('${post.id}')">이동</button>
+                  <button type="button" class="tool-btn" onclick="requestEditPost('${post.id}')">편집</button>
+                  <button type="button" class="tool-btn" onclick="requestDeletePost('${post.id}')">삭제</button>
+                </div>
+              </div>
+
+              <div class="post-body-box">
+                <div class="post-meta-line">
+                  <span class="anon-badge">익명</span>
+                  <span>${escapeHtml(post.createdAt)}</span>
+                </div>
+                <div class="post-text">${escapeHtml(post.content)}</div>
+                ${post.image ? `<img class="attached-image" src="${escapeAttr(post.image)}" alt="게시글 첨부 이미지" onclick="openImageLightbox(this.src)" />` : ""}
+              </div>
+
+              <div class="comments-section">
+                <div class="comments-heading">댓글 ${totalComments}개</div>
+                ${commentsHtml || `<div style="font-size:12.5px;color:var(--text-muted);">아직 댓글이 없습니다.</div>`}
+
+                <form class="comment-form" onsubmit="submitComment(event, '${post.id}')">
+                  <div class="form-inline-row">
+                    <input type="password" id="cmt-pass-${post.id}" maxlength="4" pattern="\\d{4}" inputmode="numeric" required placeholder="비밀번호 4자리" />
+                    <textarea id="cmt-text-${post.id}" maxlength="600" required placeholder="익명으로 댓글 남기기..."></textarea>
+                    <label class="img-attach-label">
+                      사진 첨부
+                      <input type="file" accept="image/*" style="display:none;" onchange="handleCommentImageSelect(event, '${post.id}')" />
+                    </label>
+                    <button type="submit" class="btn btn-primary">댓글 작성</button>
+                  </div>
+                  <div id="cmt-img-preview-${post.id}"></div>
+                </form>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function selectCategory(catKey) {
+      activeCategory = catKey;
+      renderFeed();
+    }
+
+    function scrollToPost(postId) {
+      const el = document.getElementById(`post-${postId}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function votePost(postId, direction) {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) return;
+      post.upvotes = post.upvotes || 0;
+      post.downvotes = post.downvotes || 0;
+
+      const prev = userVotes[postId];
+      if (prev === direction) {
+        delete userVotes[postId];
+        if (direction === "up") post.upvotes = Math.max(0, post.upvotes - 1);
+        else post.downvotes = Math.max(0, post.downvotes - 1);
+      } else {
+        if (prev === "up") post.upvotes = Math.max(0, post.upvotes - 1);
+        if (prev === "down") post.downvotes = Math.max(0, post.downvotes - 1);
+        userVotes[postId] = direction;
+        if (direction === "up") post.upvotes += 1;
+        else post.downvotes += 1;
+      }
+
+      saveVotes();
+      persistPost(post);
+      if (!isFirebaseEnabled) renderFeed();
+    }
+
+    async function handleCommentImageSelect(event, postId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      draftCommentImages[postId] = await compressImageFile(file);
+      renderCommentImagePreview(postId);
+    }
+
+    function clearCommentImage(postId) {
+      delete draftCommentImages[postId];
+      renderCommentImagePreview(postId);
+    }
+
+    function renderCommentImagePreview(postId) {
+      const box = document.getElementById(`cmt-img-preview-${postId}`);
+      if (!box) return;
+      const src = draftCommentImages[postId];
+      if (!src) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `
+        <div class="img-preview-chip">
+          <img src="${escapeAttr(src)}" alt="미리보기" />
+          <span>첨부 이미지 준비됨</span>
+          <button type="button" onclick="clearCommentImage('${postId}')" style="color:var(--red);font-weight:700;">✕</button>
+        </div>
+      `;
+    }
+
+    function submitComment(event, postId) {
+      event.preventDefault();
+      const post = posts.find((p) => p.id === postId);
+      if (!post) return;
+
+      const passInput = document.getElementById(`cmt-pass-${postId}`);
+      const textInput = document.getElementById(`cmt-text-${postId}`);
+      const pass = passInput.value.trim();
+      const content = textInput.value.trim();
+
+      if (!/^\d{4}$/.test(pass) || !content) return;
+
+      post.comments = post.comments || [];
+      post.comments.push({
+        id: "cmt_" + Date.now(),
+        content,
+        image: draftCommentImages[postId] || "",
+        password: pass,
+        createdAt: formatNow(),
+        replies: []
+      });
+
+      delete draftCommentImages[postId];
+      persistPost(post);
+      if (!isFirebaseEnabled) renderFeed();
+      showToast("댓글이 등록되었습니다.");
+    }
+
+    async function handleNestedImageSelect(event, commentId) {
+      const file = event.target.files[0];
+      if (!file) return;
+      draftNestedImages[commentId] = await compressImageFile(file);
+      renderNestedImagePreview(commentId);
+    }
+
+    function clearNestedImage(commentId) {
+      delete draftNestedImages[commentId];
+      renderNestedImagePreview(commentId);
+    }
+
+    function renderNestedImagePreview(commentId) {
+      const box = document.getElementById(`nested-img-preview-${commentId}`);
+      if (!box) return;
+      const src = draftNestedImages[commentId];
+      if (!src) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `
+        <div class="img-preview-chip">
+          <img src="${escapeAttr(src)}" alt="미리보기" />
+          <span>첨부 이미지 준비됨</span>
+          <button type="button" onclick="clearNestedImage('${commentId}')" style="color:var(--red);font-weight:700;">✕</button>
+        </div>
+      `;
+    }
+
+    function toggleNestedForm(commentId) {
+      const form = document.getElementById(`nested-form-${commentId}`);
+      if (form) {
+        form.classList.toggle("open");
+        if (form.classList.contains("open")) {
+          document.getElementById(`nested-text-${commentId}`).focus();
+        }
+      }
+    }
+
+    function submitNestedReply(event, postId, commentId) {
+      event.preventDefault();
+      const post = posts.find((p) => p.id === postId);
+      if (!post) return;
+      const comment = (post.comments || []).find((c) => c.id === commentId);
+      if (!comment) return;
+
+      const passInput = document.getElementById(`nested-pass-${commentId}`);
+      const textInput = document.getElementById(`nested-text-${commentId}`);
+      const pass = passInput.value.trim();
+      const content = textInput.value.trim();
+
+      if (!/^\d{4}$/.test(pass) || !content) return;
+
+      comment.replies = comment.replies || [];
+      comment.replies.push({
+        id: "rep_" + Date.now(),
+        content,
+        image: draftNestedImages[commentId] || "",
+        password: pass,
+        createdAt: formatNow()
+      });
+
+      delete draftNestedImages[commentId];
+      persistPost(post);
+      if (!isFirebaseEnabled) renderFeed();
+      showToast("답글이 등록되었습니다.");
+    }
+
+    function renderPostDraftPreview() {
+      const box = document.getElementById("postImagePreviewArea");
+      if (!draftPostImage) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = `
+        <div class="img-preview-chip" style="margin-top:6px;">
+          <img src="${escapeAttr(draftPostImage)}" alt="첨부 미리보기" />
+          <span>첨부된 이미지</span>
+          <button type="button" onclick="clearPostDraftImage()" style="color:var(--red);font-weight:700;">삭제</button>
+        </div>
+      `;
+    }
+
+    function clearPostDraftImage() {
+      draftPostImage = "";
+      document.getElementById("postImageInput").value = "";
+      renderPostDraftPreview();
+    }
+
+    document.getElementById("postImageInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      draftPostImage = await compressImageFile(file);
+      renderPostDraftPreview();
+    });
+
+    document.getElementById("openWriteModalBtn").addEventListener("click", () => {
+      document.getElementById("writeModalTitle").textContent = "새 게시글 작성";
+      document.getElementById("writeSubmitBtn").textContent = "등록하기";
+      document.getElementById("editPostId").value = "";
+      document.getElementById("writeForm").reset();
+      clearPostDraftImage();
+      populateCategorySelect(activeCategory !== "ALL" ? activeCategory : channels[0]);
+      document.getElementById("postTitle").disabled = false;
+      document.getElementById("postContent").disabled = false;
+      document.getElementById("postImageGroup").style.display = "flex";
+      document.getElementById("passwordFieldGroup").style.display = "flex";
+      document.getElementById("postPassword").required = true;
+      openModal("writeModal");
+    });
+
+    document.getElementById("writeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editPostId").value;
+      const category = document.getElementById("postCategory").value;
+      const title = document.getElementById("postTitle").value.trim();
+      const content = document.getElementById("postContent").value.trim();
+      const password = document.getElementById("postPassword").value.trim();
+
+      if (editId) {
+        const target = posts.find((p) => p.id === editId);
+        if (target) {
+          target.category = category;
+          target.title = title;
+          target.content = content;
+          target.image = draftPostImage;
+          persistPost(target);
+          if (!isFirebaseEnabled) renderFeed();
+          closeModal("writeModal");
+          showToast("게시글이 반영되었습니다.");
+        }
+        return;
+      }
+
+      if (!/^\d{4}$/.test(password)) return;
+
+      const maxNum = posts.reduce((m, p) => Math.max(m, p.number || 0), 0);
+      const newPost = {
+        id: "post_" + Date.now(),
+        number: maxNum + 1,
+        category,
+        title,
+        content,
+        image: draftPostImage,
+        password,
+        upvotes: 0,
+        downvotes: 0,
+        createdAt: formatNow(),
+        comments: []
+      };
+
+      posts.unshift(newPost);
+      clearPostDraftImage();
+      persistPost(newPost);
+      if (!isFirebaseEnabled) renderFeed();
+      closeModal("writeModal");
+      showToast("게시글이 등록되었습니다.");
+    });
+
+    function isAuthorized(itemPassword, inputPassword) {
+      return inputPassword === itemPassword || inputPassword === ADMIN_PIN;
+    }
+
+    function openAuth(title, desc, action) {
+      pendingAuthAction = action;
+      document.getElementById("authModalTitle").textContent = title;
+      document.getElementById("authModalDesc").textContent = desc;
+      document.getElementById("authPasswordInput").value = "";
+      openModal("authModal");
+      setTimeout(() => document.getElementById("authPasswordInput").focus(), 50);
+    }
+
+    function requestMovePost(postId) {
+      openAuth("게시글 이동", "작성자 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "MOVE_POST", postId });
+    }
+
+    function requestEditPost(postId) {
+      openAuth("게시글 편집", "작성자 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "EDIT_POST", postId });
+    }
+
+    function requestDeletePost(postId) {
+      openAuth("게시글 삭제", "작성자 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_POST", postId });
+    }
+
+    function requestDeleteComment(postId, commentId) {
+      openAuth("댓글 삭제", "댓글 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_COMMENT", postId, commentId });
+    }
+
+    function requestDeleteNestedReply(postId, commentId, replyId) {
+      openAuth("답글 삭제", "답글 비밀번호(4자리) 또는 관리자 PIN을 입력하세요.", { type: "DELETE_NESTED", postId, commentId, replyId });
+    }
+
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!pendingAuthAction) return;
+      const inputPass = document.getElementById("authPasswordInput").value.trim();
+      const act = pendingAuthAction;
+      pendingAuthAction = null;
+
+      if (act.type === "ADMIN_CHANNEL") {
+        if (inputPass !== ADMIN_PIN) {
+          showToast("관리자 PIN이 올바르지 않습니다.");
+          return;
+        }
+        closeModal("authModal");
+        renderChannelManageList();
+        openModal("channelModal");
+        return;
+      }
+
+      if (act.type === "ADMIN_LOGO") {
+        if (inputPass !== ADMIN_PIN) {
+          showToast("관리자 PIN이 올바르지 않습니다.");
+          return;
+        }
+        closeModal("authModal");
+        renderLogoElements();
+        openModal("logoModal");
+        return;
+      }
+
+      const post = posts.find((p) => p.id === act.postId);
+      if (!post) return;
+
+      if (act.type === "MOVE_POST" || act.type === "EDIT_POST") {
+        if (!isAuthorized(post.password, inputPass)) {
+          showToast("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        closeModal("authModal");
+        populateCategorySelect(post.category);
+        document.getElementById("editPostId").value = post.id;
+        document.getElementById("postTitle").value = post.title;
+        document.getElementById("postContent").value = post.content;
+        draftPostImage = post.image || "";
+        document.getElementById("postImageInput").value = "";
+        renderPostDraftPreview();
+        document.getElementById("passwordFieldGroup").style.display = "none";
+        document.getElementById("postPassword").required = false;
+
+        if (act.type === "MOVE_POST") {
+          document.getElementById("writeModalTitle").textContent = "말머리 채널 이동";
+          document.getElementById("writeSubmitBtn").textContent = "이동하기";
+          document.getElementById("postTitle").disabled = true;
+          document.getElementById("postContent").disabled = true;
+          document.getElementById("postImageGroup").style.display = "none";
+        } else {
+          document.getElementById("writeModalTitle").textContent = "게시글 편집";
+          document.getElementById("writeSubmitBtn").textContent = "저장하기";
+          document.getElementById("postTitle").disabled = false;
+          document.getElementById("postContent").disabled = false;
+          document.getElementById("postImageGroup").style.display = "flex";
+        }
+        openModal("writeModal");
+      } else if (act.type === "DELETE_POST") {
+        if (!isAuthorized(post.password, inputPass)) {
+          showToast("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        posts = posts.filter((p) => p.id !== post.id);
+        removePostRemote(post.id);
+        if (!isFirebaseEnabled) renderFeed();
+        closeModal("authModal");
+        showToast("게시글이 삭제되었습니다.");
+      } else if (act.type === "DELETE_COMMENT") {
+        const cmt = (post.comments || []).find((c) => c.id === act.commentId);
+        if (!cmt || !isAuthorized(cmt.password, inputPass)) {
+          showToast("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        post.comments = post.comments.filter((c) => c.id !== act.commentId);
+        persistPost(post);
+        if (!isFirebaseEnabled) renderFeed();
+        closeModal("authModal");
+        showToast("댓글이 삭제되었습니다.");
+      } else if (act.type === "DELETE_NESTED") {
+        const cmt = (post.comments || []).find((c) => c.id === act.commentId);
+        const rep = cmt && (cmt.replies || []).find((r) => r.id === act.replyId);
+        if (!rep || !isAuthorized(rep.password, inputPass)) {
+          showToast("비밀번호가 일치하지 않습니다.");
+          return;
+        }
+        cmt.replies = cmt.replies.filter((r) => r.id !== act.replyId);
+        persistPost(post);
+        if (!isFirebaseEnabled) renderFeed();
+        closeModal("authModal");
+        showToast("답글이 삭제되었습니다.");
+      }
+    });
+
+    document.getElementById("openChannelManageBtn").addEventListener("click", () => {
+      openAuth("관리자 인증", "말머리 채널 추가/삭제를 위해 관리자 PIN을 입력하세요.", { type: "ADMIN_CHANNEL" });
+    });
+
+    function renderChannelManageList() {
+      const box = document.getElementById("channelManageList");
+      box.innerHTML = channels
+        .map(
+          (ch) => `
+          <div class="channel-manage-item">
+            <span>#${escapeHtml(ch)}</span>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteChannel('${escapeAttr(ch)}')">삭제</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    document.getElementById("addChannelForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("newChannelInput");
+      const name = input.value.trim();
+      if (!name) return;
+      if (channels.includes(name)) {
+        showToast("이미 존재하는 말머리입니다.");
+        return;
+      }
+      channels.push(name);
+      persistChannels();
+      input.value = "";
+      renderChannelManageList();
+      renderSidebar();
+      showToast(`#${name} 채널이 추가되었습니다.`);
+    });
+
+    function deleteChannel(name) {
+      if (channels.length <= 1) {
+        showToast("최소 1개 이상의 말머리가 필요합니다.");
+        return;
+      }
+      channels = channels.filter((c) => c !== name);
+      if (activeCategory === name) activeCategory = "ALL";
+      posts.forEach((p) => {
+        if (p.category === name) {
+          p.category = channels[0];
+          persistPost(p);
+        }
+      });
+      persistChannels();
+      renderChannelManageList();
+      if (!isFirebaseEnabled) renderFeed();
+      showToast(`#${name} 채널이 삭제되었습니다.`);
+    }
+
+    function openAdminLogoAuth() {
+      openAuth("관리자 인증", "로고 이미지를 변경하려면 관리자 PIN을 입력하세요.", { type: "ADMIN_LOGO" });
+    }
+
+    document.getElementById("logoTriggerBtn").addEventListener("click", openAdminLogoAuth);
+
+    document.getElementById("logoFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const compressed = await compressImageFile(file, 320, 0.85);
+      setActiveLogoSrc(compressed);
+      showToast("로고가 변경되었습니다.");
+    });
+
+    document.getElementById("applyLogoUrlBtn").addEventListener("click", () => {
+      const url = document.getElementById("logoUrlInput").value.trim();
+      if (!url) return;
+      setActiveLogoSrc(url);
+      showToast("URL 로고가 적용되었습니다.");
+    });
+
+    document.getElementById("resetLogoBtn").addEventListener("click", () => {
+      setActiveLogoSrc("");
+      document.getElementById("logoFileInput").value = "";
+      document.getElementById("logoUrlInput").value = "";
+      showToast("기본 로고로 초기화되었습니다.");
+    });
+
+    function copyPostText(postId) {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) return;
+      const text = `[대나무숲은 비워둘 수 없습니다] [${post.category}] ${post.title}\n\n${post.content}`;
+      navigator.clipboard.writeText(text).then(() => showToast("복사되었습니다."));
+    }
+
+    function exportPostCardImage(postId) {
+      const post = posts.find((p) => p.id === postId);
+      if (!post) return;
+
+      const canvas = document.createElement("canvas");
+      const width = 760;
+      const padding = 48;
+      const ctx = canvas.getContext("2d");
+
+      ctx.font = "400 19px 'Noto Sans KR', sans-serif";
+      const lines = wrapCanvasText(ctx, post.content, width - padding * 2 - 20);
+      const height = Math.max(380, 250 + lines.length * 32);
+
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.fillStyle = isDarkMode ? "#1E1F22" : "#F2F3F5";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = isDarkMode ? "#2B2D31" : "#FFFFFF";
+      roundRect(ctx, 24, 24, width - 48, height - 48, 20);
+      ctx.fill();
+
+      ctx.fillStyle = isDarkMode ? "rgba(88, 101, 242, 0.25)" : "#EEF0FE";
+      roundRect(ctx, padding, 54, 140, 30, 8);
+      ctx.fill();
+
+      ctx.fillStyle = "#5865F2";
+      ctx.font = "700 14px 'Noto Sans KR', sans-serif";
+      ctx.fillText(`#${post.number} · ${post.category}`, padding + 14, 74);
+
+      ctx.fillStyle = isDarkMode ? "#F2F3F5" : "#1E1F22";
+      ctx.font = "800 24px 'Noto Sans KR', sans-serif";
+      ctx.fillText(post.title, padding, 120);
+
+      ctx.fillStyle = isDarkMode ? "#DBDEE1" : "#2E3035";
+      ctx.font = "400 19px 'Noto Sans KR', sans-serif";
+      lines.forEach((line, i) => ctx.fillText(line, padding, 166 + i * 32));
+
+      const footerY = height - 60;
+      ctx.fillStyle = "#5865F2";
+      ctx.font = "700 15px 'Noto Sans KR', sans-serif";
+      ctx.fillText("대나무숲은 비워둘 수 없습니다", padding, footerY);
+
+      ctx.fillStyle = isDarkMode ? "#949BA4" : "#80848E";
+      ctx.font = "400 14px 'Noto Sans KR', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(`익명 · ${post.createdAt}`, width - padding, footerY);
+      ctx.textAlign = "left";
+
+      const link = document.createElement("a");
+      link.download = `bamboo_post_${post.number}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      showToast("이미지가 저장되었습니다.");
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const result = [];
+      for (const para of text.split("\n")) {
+        let line = "";
+        for (const char of para) {
+          const test = line + char;
+          if (ctx.measureText(test).width > maxWidth && line !== "") {
+            result.push(line);
+            line = char;
+          } else {
+            line = test;
+          }
+        }
+        result.push(line);
+      }
+      return result;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      renderFeed();
+    });
+
+    document.querySelectorAll(".sort-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sort-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeSort = btn.dataset.sort;
+        renderFeed();
+      });
+    });
+
+    initTheme();
+    loadLocalState();
+    renderLogoElements();
+    renderFeed();
+    initFirebase();
+  </script>
+</body>
+</html>
